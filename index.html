@@ -1366,7 +1366,7 @@
     voiceTimer: null,
     isRecordingVoice: false
     ,workerSession: null, workerSocket: null, workerConnected: false
-    ,currentRoomType: 'main', currentRoomAccessToken: null
+    ,currentRoomType: 'main', currentRoomAccessToken: null, currentCloudRoomId: null
     ,roomVoiceActive: false, roomVoiceConnection: null, roomVoiceAudio: new Map()
     ,activeFileTransfers: new Map()
   };
@@ -2893,9 +2893,15 @@
     renderPeersList();
     updateRecipientDropdown();
   }
+  async function leaveCurrentCloudRoom() {
+    var session=state.workerSession, roomId=state.currentCloudRoomId;
+    if(session&&roomId){try{await workerFetch('/api/rooms/leave',{method:'POST',body:JSON.stringify({roomId:roomId,sessionToken:session.sessionToken})});}catch(err){console.warn('Could not notify room leave:',err);}}
+    if(state.workerSocket){try{state.workerSocket.close();}catch(_){} state.workerSocket=null;}
+    state.workerSession=null; state.currentCloudRoomId=null;
+  }
   function sendPublicMessageToCloudflare(payload) { if (!state.workerSocket || state.workerSocket.readyState !== WebSocket.OPEN) { updateMessageStatus(payload.messageId,'failed'); showToast('Room server is disconnected.','error'); return; } state.workerSocket.send(JSON.stringify({type:'public-message',payload:payload})); updateMessageStatus(payload.messageId,'sent'); }
   async function establishCloudSession(roomId, accessToken) { var session = await workerFetch('/api/session',{method:'POST',body:JSON.stringify({name:state.myName})}); state.workerSession=session; var joinPath = roomId === CLOUDFLARE_CONFIG.MAIN_ROOM_ID ? '/api/rooms/main/join' : '/api/rooms/join'; var joined = await workerFetch(joinPath,{method:'POST',body:JSON.stringify({roomId:roomId,accessToken:accessToken||null,sessionToken:session.sessionToken})}); state.currentRoomAccessToken=joined.accessToken||accessToken||null; state.currentRoomType=joined.roomType|| (roomId === 'main' ? 'main' : 'open'); state.roomId=roomId; state.currentRoomName=joined.roomName||roomId; openWorkerSocket(joined); return joined; }
-  async function switchCloudRoom(roomId, accessToken) { try { if (state.workerSocket) state.workerSocket.close(); var joined=await establishCloudSession(roomId,accessToken); if (el.currentRoomName) el.currentRoomName.textContent=joined.roomName||roomId; connectToRoom(roomId); showToast('Joined room "'+roomId+'"','success'); } catch(err){ showToast(err.message||'Could not join room','error'); } }
+  async function switchCloudRoom(roomId, accessToken) { try { await leaveCurrentCloudRoom(); var joined=await establishCloudSession(roomId,accessToken); state.currentCloudRoomId=roomId; if (el.currentRoomName) el.currentRoomName.textContent=joined.roomName||roomId; connectToRoom(roomId); showToast('Joined room "'+roomId+'"','success'); } catch(err){ showToast(err.message||'Could not join room','error'); } }
   async function joinCloudflareRoomVoice() { showToast('Room voice SFU is not configured yet.','info'); return false; }
   async function leaveCloudflareRoomVoice() { state.roomVoiceActive=false; if(state.roomVoiceConnection&&state.roomVoiceConnection.close) state.roomVoiceConnection.close(); state.roomVoiceConnection=null; if(el.voiceRoomBtn){el.voiceRoomBtn.textContent='Join Voice';el.voiceRoomBtn.setAttribute('aria-pressed','false');} }
   async function uploadRoomFile(file) { throw new Error('Room file relay is not configured yet.'); }

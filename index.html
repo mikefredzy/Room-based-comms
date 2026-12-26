@@ -1,0 +1,3381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>P2P Mesh Chat</title>
+  <!-- Pure self-contained responsive CSS with system font stack (zero external CSS or module import freezes) -->
+  <style>
+    /* =========================================================================
+       1. Design Tokens & Reset (Self-Contained Pure CSS — Zero External CSS)
+       ========================================================================= */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-subtle-hover: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --text-faint: #94a3b8;
+      --border-light: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --accent-blue: #2563eb;
+      --accent-blue-hover: #1d4ed8;
+      --accent-blue-soft: #eff6ff;
+      --accent-blue-border: #dbeafe;
+      --accent-blue-text: #1d4ed8;
+
+      --accent-indigo: #4f46e5;
+      --accent-indigo-hover: #4338ca;
+      --accent-indigo-active: #3730a3;
+      --accent-indigo-soft: #eef2ff;
+      --accent-indigo-border: #c7d2fe;
+      --accent-indigo-text: #3730a3;
+
+      --accent-purple: #9333ea;
+      --accent-purple-soft: #faf5ff;
+      --accent-purple-border: #e9d5ff;
+      --accent-purple-text: #7e22ce;
+
+      --status-ok-bg: #ecfdf5;
+      --status-ok-text: #047857;
+      --status-ok-border: #a7f3d0;
+      --status-ok-dot: #10b981;
+
+      --status-warn-bg: #fffbeb;
+      --status-warn-text: #92400e;
+      --status-warn-border: #fde68a;
+      --status-warn-dot: #f59e0b;
+
+      --status-err-bg: #fff1f2;
+      --status-err-text: #be123c;
+      --status-err-border: #fecdd3;
+      --status-err-dot: #f43f5e;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-pill: 9999px;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-secondary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-subtle);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: var(--radius-pill);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-faint);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .dot-pulse {
+      animation: pulseDot 1.5s infinite ease-in-out;
+    }
+
+    .dark { --bg-page:#0f172a; --bg-surface:#111827; --bg-subtle:#1e293b; --bg-subtle-hover:#334155; --text-primary:#f8fafc; --text-secondary:#cbd5e1; --text-muted:#94a3b8; --text-faint:#64748b; --border-light:#334155; --border-strong:#475569; }
+    .settings-popover { position:absolute; right:12px; top:58px; z-index:60; padding:12px; background:var(--bg-surface); border:1px solid var(--border-light); border-radius:var(--radius-md); box-shadow:var(--shadow-lg); }
+    .settings-popover label { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-primary); white-space:nowrap; }
+    .call-btn { padding:4px 8px; font-size:11px; font-weight:600; border-radius:var(--radius-md); background:var(--accent-blue); color:#fff; border:none; }
+    .dark .top-header,.dark .filter-bar,.dark .peers-sidebar,.dark .sidebar-header,.dark .profile-forms,.dark .telemetry-strip,.dark .chat-main,.dark .composer,.dark .modal,.dark .settings-popover { background:#111; color:#eee; border-color:#444; }
+    .dark button,.dark input,.dark select,.dark textarea { background:#222; color:#eee; border-color:#555; }
+    .dark .peer-card.remote:hover,.dark .peer-card.self,.dark .filter-tabs,.dark .filter-tab.active,.dark .system-pill,.dark .file-card { background:#2b2b2b; color:#eee; border-color:#555; }
+    .dark .msg-bubble,.dark .msg-row.mine .msg-bubble { background:#333; color:#fff; border-color:#666; }
+    .dark .demo-btn,.dark .call-btn,.dark .btn-primary-sm { background:#eee; color:#111; }
+    .demo-panel { display:none !important; }
+
+    /* =========================================================================
+       2. App Shell & Header
+       ========================================================================= */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .top-header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 7px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .icon-btn:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-md);
+      background: var(--accent-blue);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-meta {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .brand-subtitle strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .room-inline {
+      display: none;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      line-height: 1.3;
+    }
+
+    .status-pill {
+      display: none;
+      max-width: 240px;
+    }
+
+    .status-pill.connecting {
+      background: var(--status-warn-bg);
+      color: var(--status-warn-text);
+      border-color: var(--status-warn-border);
+    }
+
+    .status-pill.ready {
+      background: var(--status-ok-bg);
+      color: var(--status-ok-text);
+      border-color: var(--status-ok-border);
+    }
+
+    .status-pill.demo {
+      background: var(--accent-indigo-soft);
+      color: var(--accent-indigo-text);
+      border-color: var(--accent-indigo-border);
+    }
+
+    .status-pill.error {
+      background: var(--status-err-bg);
+      color: var(--status-err-text);
+      border-color: var(--status-err-border);
+      max-width: 280px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .status-pill.connecting .status-dot { background: var(--status-warn-dot); }
+    .status-pill.ready .status-dot { background: var(--status-ok-dot); }
+    .status-pill.demo .status-dot { background: var(--accent-indigo); }
+    .status-pill.error .status-dot { background: var(--status-err-dot); }
+
+    .retry-btn {
+      padding: 4px 9px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+      font-size: 11px;
+      font-weight: 600;
+      transition: background-color 0.15s ease;
+    }
+
+    .retry-btn:hover {
+      background: var(--bg-subtle-hover);
+    }
+
+    .bw-pill {
+      display: none;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border-color: var(--border-light);
+    }
+
+    .capacity-pill {
+      background: var(--status-ok-bg);
+      color: var(--status-ok-text);
+      border-color: var(--status-ok-border);
+    }
+
+    .capacity-pill .status-dot {
+      background: var(--status-ok-dot);
+    }
+
+    .capacity-pill.full {
+      background: var(--status-warn-bg);
+      color: var(--status-warn-text);
+      border-color: var(--status-warn-border);
+    }
+
+    .capacity-pill.full .status-dot {
+      background: var(--status-warn-dot);
+    }
+
+    .demo-btn {
+      padding: 6px 10px;
+      border-radius: var(--radius-md);
+      background: var(--accent-indigo);
+      color: #ffffff;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .demo-btn:hover {
+      background: var(--accent-indigo-hover);
+    }
+
+    .demo-btn.active {
+      background: var(--accent-indigo-active);
+      box-shadow: 0 0 0 3px var(--accent-indigo-border);
+    }
+
+    /* =========================================================================
+       3. Main Workspace, Sidebar Drawer & Chat Area
+       ========================================================================= */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 30;
+    }
+
+    .peers-sidebar {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 288px;
+      max-width: 86vw;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transform: translateX(-100%);
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .peers-sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-header {
+      padding: 12px;
+      border-bottom: 1px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-heading {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .sidebar-sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+
+    .profile-forms {
+      padding: 12px;
+      background: rgba(248, 250, 252, 0.8);
+      border-bottom: 1px solid var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+    }
+
+    .btn-primary-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-md);
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary-sm:hover {
+      background: var(--accent-blue-hover);
+    }
+
+    .btn-secondary-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-subtle-hover);
+      color: var(--text-secondary);
+      border: none;
+      border-radius: var(--radius-md);
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-secondary-sm:hover {
+      background: var(--border-strong);
+    }
+
+    .demo-panel {
+      padding: 12px;
+      border-bottom: 1px solid var(--accent-indigo-border);
+      background: rgba(238, 242, 255, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .demo-panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .demo-panel-title {
+      font-weight: 700;
+      color: var(--accent-indigo-text);
+    }
+
+    .demo-panel-note {
+      font-size: 10px;
+      color: var(--accent-indigo);
+    }
+
+    .sim-add-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--accent-indigo);
+      color: #ffffff;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .sim-add-btn:hover:not(:disabled) {
+      background: var(--accent-indigo-hover);
+    }
+
+    .demo-panel-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .sim-sub-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      color: var(--accent-indigo-text);
+      border: 1px solid var(--accent-indigo-border);
+      font-size: 11px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sim-sub-btn:hover {
+      background: var(--accent-indigo-soft);
+    }
+
+    .sim-sub-btn.danger {
+      color: var(--text-secondary);
+      border-color: var(--border-light);
+    }
+
+    .sim-sub-btn.danger:hover {
+      background: var(--status-err-bg);
+      color: var(--status-err-text);
+      border-color: var(--status-err-border);
+    }
+
+    .telemetry-strip {
+      padding: 8px 12px;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .peers-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .peer-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px;
+      border-radius: var(--radius-lg);
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .peer-card.self {
+      background: rgba(239, 246, 255, 0.75);
+      border-color: var(--accent-blue-border);
+    }
+
+    .peer-card.remote:hover {
+      background: var(--bg-page);
+      border-color: var(--border-light);
+    }
+
+    .peer-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .peer-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .peer-dot.self { background: var(--accent-blue); }
+    .peer-dot.trystero { background: var(--status-ok-dot); }
+    .peer-dot.bridge { background: #0ea5e9; }
+    .peer-dot.manual { background: #14b8a6; }
+    .peer-dot.simulated { background: var(--accent-indigo); }
+
+    .peer-text {
+      min-width: 0;
+    }
+
+    .peer-name {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .peer-sub {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--text-faint);
+    }
+
+    .peer-kind-badge {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+    }
+
+    .peer-kind-badge.trystero {
+      background: var(--status-ok-bg);
+      color: var(--status-ok-text);
+      border-color: var(--status-ok-border);
+    }
+
+    .peer-kind-badge.bridge {
+      background: #e0f2fe;
+      color: #0369a1;
+      border-color: #bae6fd;
+    }
+
+    .peer-kind-badge.manual {
+      background: #ccfbf1;
+      color: #0f766e;
+      border-color: #99f6e4;
+    }
+
+    .peer-kind-badge.simulated {
+      background: var(--accent-indigo-soft);
+      color: var(--accent-indigo-text);
+      border-color: var(--accent-indigo-border);
+    }
+
+    .online-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-blue-soft);
+      color: var(--accent-blue-text);
+      flex-shrink: 0;
+    }
+
+    .dm-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: none;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .dm-btn:hover {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    /* =========================================================================
+       4. Chat Feed, Filter Bar & Composer
+       ========================================================================= */
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg-page);
+    }
+
+    .filter-bar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-md);
+    }
+
+    .filter-tab {
+      padding: 4px 12px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .filter-tab.active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .clear-log-btn {
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .clear-log-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .message-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .empty-feed {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-faint);
+      font-size: 12px;
+    }
+
+    .system-row {
+      display: flex;
+      justify-content: center;
+    }
+
+    .system-pill {
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 500;
+      background: rgba(226, 232, 240, 0.75);
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 92%;
+      word-break: break-word;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .msg-row.mine {
+      align-items: flex-end;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      padding: 0 4px;
+      font-size: 11px;
+    }
+
+    .msg-author {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .msg-scope-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .msg-scope-badge.public {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+
+    .msg-scope-badge.dm {
+      background: var(--accent-purple-soft);
+      color: var(--accent-purple-text);
+      border: 1px solid var(--accent-purple-border);
+    }
+
+    .msg-time {
+      font-size: 10px;
+      color: var(--text-faint);
+    }
+
+    .msg-bubble {
+      max-width: 88%;
+      padding: 8px 14px;
+      border-radius: var(--radius-xl);
+      font-size: 14px;
+      line-height: 1.45;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .msg-bubble.public.other {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-light);
+    }
+
+    .msg-bubble.public.mine {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    .msg-bubble.dm.other {
+      background: var(--accent-purple-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-purple-border);
+    }
+
+    .msg-bubble.dm.mine {
+      background: var(--accent-purple);
+      color: #ffffff;
+    }
+
+    .msg-text {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .media-block {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .media-img {
+      max-height: 224px;
+      width: auto;
+      max-width: 100%;
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      object-fit: contain;
+      background: rgba(15, 23, 42, 0.04);
+    }
+
+    .media-audio {
+      max-width: 100%;
+      height: 36px;
+    }
+
+    .media-video {
+      max-height: 208px;
+      max-width: 100%;
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: #000000;
+    }
+
+    .media-caption {
+      margin: 0;
+      font-size: 10px;
+      opacity: 0.78;
+    }
+
+    .file-card {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-lg);
+      background: rgba(15, 23, 42, 0.1);
+      font-size: 12px;
+    }
+
+    .file-card a {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      flex-shrink: 0;
+    }
+
+    /* Composer */
+    .composer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-light);
+      padding: 12px;
+      flex-shrink: 0;
+    }
+
+    .routing-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .routing-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .routing-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .recipient-select {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--bg-page);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      max-width: 100%;
+    }
+
+    .routing-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .routing-hint.dm-target {
+      color: var(--accent-purple-text);
+      font-weight: 600;
+    }
+
+    .media-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .media-btn {
+      padding: 6px 10px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: none;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .media-btn:hover {
+      background: var(--bg-subtle-hover);
+    }
+
+    .media-btn.recording {
+      background: #e11d48;
+      color: #ffffff;
+    }
+
+    .voice-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: #f43f5e;
+      display: inline-block;
+    }
+
+    .media-btn.recording .voice-dot {
+      background: #ffffff;
+    }
+
+    .composer-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .message-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      font-size: 14px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-primary);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .message-input:focus {
+      background: var(--bg-surface);
+      border-color: var(--accent-blue);
+    }
+
+    .send-btn {
+      padding: 10px 18px;
+      background: var(--accent-blue);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease;
+    }
+
+    .send-btn:hover {
+      background: var(--accent-blue-hover);
+    }
+
+    /* Toast Notification Stack */
+    .toast-container {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      width: max-content;
+      max-width: calc(100vw - 24px);
+    }
+
+    .toast-item {
+      padding: 8px 16px;
+      border-radius: var(--radius-lg);
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      box-shadow: var(--shadow-lg);
+      pointer-events: auto;
+      transition: opacity 0.3s ease;
+    }
+
+    .toast-item.info { background: #1e293b; }
+    .toast-item.success { background: #059669; }
+    .toast-item.warning { background: #d97706; }
+    .toast-item.error { background: #dc2626; }
+
+    /* =========================================================================
+       5. Responsive Breakpoints (Mobile First -> Tablet -> Desktop)
+       ========================================================================= */
+    @media (min-width: 640px) {
+      .top-header {
+        padding: 10px 16px;
+      }
+      .brand-title {
+        font-size: 16px;
+      }
+      .status-pill {
+        display: inline-flex;
+      }
+      .filter-bar {
+        padding: 8px 16px;
+      }
+      .message-feed {
+        padding: 16px;
+      }
+      .composer {
+        padding: 12px 16px;
+      }
+      .recipient-select {
+        max-width: 280px;
+      }
+      .msg-bubble {
+        max-width: 70%;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .room-inline {
+        display: inline;
+      }
+      .bw-pill {
+        display: inline-flex;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .icon-btn.mobile-only {
+        display: none;
+      }
+      .peers-sidebar {
+        position: static;
+        width: 288px;
+        max-width: none;
+        transform: none;
+        z-index: 10;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-header">
+      <div class="brand-group">
+        <button id="toggleSidebarBtn" type="button" class="icon-btn mobile-only" aria-label="Toggle connected users">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <div class="brand-badge">P2P</div>
+        <div class="brand-meta">
+          <h1 class="brand-title truncate">Mesh Chat</h1>
+          <p class="brand-subtitle truncate">
+            You: <strong id="myNameDisplay"></strong>
+            <span class="room-inline"> • Room: <span id="currentRoomDisplay" class="mono"></span></span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-group">
+          <div id="signalStatusBadge" class="pill status-pill connecting" title="Connection status">
+            <span id="signalDot" class="status-dot dot-pulse"></span>
+            <span id="signalStatusText" class="truncate">Auto-connecting...</span>
+          </div>
+          <button id="retryConnectBtn" type="button" class="retry-btn hidden" title="Retry connecting to P2P signaling">
+            Retry
+          </button>
+        </div>
+
+        <div id="bandwidthBadge" class="pill bw-pill mono" title="Approximate P2P data sent / received">
+          <span id="bwSentText">↑ 0 B</span>
+          <span>/</span>
+          <span id="bwRecvText">↓ 0 B</span>
+        </div>
+
+        <div id="capacityBadge" class="pill capacity-pill hidden">
+          <span id="capacityDot" class="status-dot"></span>
+          <span id="capacityText">1 / 30 users</span>
+        </div>
+
+        <button id="demoToggleBtn" type="button" class="demo-btn hidden" aria-pressed="false">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+          </svg>
+          <span>Demo Mode</span>
+        </button>
+        <button id="settingsBtn" type="button" class="icon-btn" title="Toggle dark mode" aria-expanded="false">☾</button>
+        <button id="voiceRoomBtn" type="button" class="demo-btn" aria-pressed="false">Join Voice</button>
+        <div id="settingsPopover" class="settings-popover hidden"><label><input id="darkModeToggle" type="checkbox"> Dark Mode</label></div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+      <!-- Peers & Room Sidebar / Mobile Drawer -->
+      <aside id="peersSidebar" class="peers-sidebar" aria-label="Room and connected peers">
+        <div class="sidebar-header">
+          <div>
+            <h2 class="sidebar-heading">Room &amp; Peers</h2>
+            <p class="sidebar-sub">Auto-P2P • Max 30 users</p>
+          </div>
+          <button id="closeSidebarBtn" type="button" class="icon-btn mobile-only" aria-label="Close sidebar">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="profile-forms">
+          <form id="joinRoomForm">
+            <label for="roomIdInput" class="field-label">Room ID (Auto-Joins)</label>
+            <div class="input-row">
+              <input id="roomIdInput" type="text" maxlength="32" class="text-input mono" placeholder="mesh-room-1">
+              <button id="joinRoomBtn" type="submit" class="btn-primary-sm">Join</button>
+            </div>
+          </form>
+
+          <form id="saveNameForm">
+            <label for="displayNameInput" class="field-label">Your Display Name</label>
+            <div class="input-row">
+              <input id="displayNameInput" type="text" maxlength="20" class="text-input" placeholder="Enter name">
+              <button id="saveNameBtn" type="submit" class="btn-secondary-sm">Save</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Demo Mode Controls -->
+        <div id="demoControlsPanel" class="demo-panel hidden">
+          <div class="demo-panel-top">
+            <span class="demo-panel-title">Demo Simulation Active</span>
+            <span class="demo-panel-note">Works Offline</span>
+          </div>
+          <button id="simulatePeerBtn" type="button" class="sim-add-btn">
+            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+            </svg>
+            <span>+ Simulate Peer</span>
+          </button>
+          <div class="demo-panel-actions">
+            <button id="fillRoomBtn" type="button" class="sim-sub-btn">Fill to 30</button>
+            <button id="clearDemoBtn" type="button" class="sim-sub-btn danger">Clear Sim</button>
+          </div>
+        </div>
+
+        <div class="telemetry-strip">
+          <span>Sent: <strong id="sidebarSent" class="mono">0 B</strong></span>
+          <span>Recv: <strong id="sidebarRecv" class="mono">0 B</strong></span>
+        </div>
+
+        <div id="peersList" class="peers-list"></div>
+      </aside>
+
+      <!-- Chat Feed & Composer -->
+      <main class="chat-main">
+        <div class="filter-bar">
+          <div class="filter-tabs" role="tablist" aria-label="Message filters">
+            <button type="button" data-filter="all" class="filter-tab active">All</button>
+            <button type="button" data-filter="public" class="filter-tab">Public</button>
+            <button type="button" data-filter="dm" class="filter-tab">Direct (DM)</button>
+          </div>
+
+          <button id="clearChatBtn" type="button" class="clear-log-btn">Clear Log</button>
+        </div>
+
+        <div id="chatMessages" class="message-feed" aria-live="polite"></div>
+
+        <footer class="composer">
+          <div class="routing-bar">
+            <div class="routing-left">
+              <span class="routing-label">Send To:</span>
+              <select id="recipientSelect" class="recipient-select" aria-label="Message recipient">
+                <option value="public">Everyone (Public Broadcast)</option>
+              </select>
+              <span id="routingHint" class="routing-hint truncate">
+                Broadcasts directly to all connected peers
+              </span>
+            </div>
+
+            <div class="media-toolbar">
+              <input id="imageFileInput" type="file" accept="image/*" class="hidden">
+              <button id="pickImageBtn" type="button" class="media-btn" title="Compress & send image (target <= 380 KB)">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span>Photo</span>
+              </button>
+
+              <button id="voiceRecordBtn" type="button" class="media-btn" title="Record voice note until stopped">
+                <span id="voiceDot" class="voice-dot"></span>
+                <span id="voiceBtnLabel">Voice</span>
+              </button>
+
+              <input id="mediaFileInput" type="file" accept="video/*,.gif,image/gif,.pdf,.txt,.zip,.json,.mp3,.ogg,.wav" class="hidden">
+              <button id="pickFileBtn" type="button" class="media-btn" title="Send video or file">
+                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
+                </svg>
+                <span>File</span>
+              </button>
+            </div>
+          </div>
+
+          <form id="messageForm" class="composer-form">
+            <input id="messageInput" type="text" autocomplete="off" placeholder="Type a message..." class="message-input">
+            <button type="submit" id="sendBtn" class="send-btn">
+              <span>Send</span>
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+              </svg>
+            </button>
+          </form>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- =========================================================================
+       Complete Synchronous & Async Script: UI, Demo Mode, Routing, Media & P2P
+       ========================================================================= -->
+  <script>
+(function () {
+  'use strict';
+
+  var MAX_USERS = Infinity;
+  var MAX_IMAGE_INPUT_BYTES = 15 * 1024 * 1024;
+  var MAX_IMAGE_OUTPUT_BYTES = 380 * 1024;
+  var IMPORT_TIMEOUT_MS = 8000;
+  // Large attachments are allowed by the UI; keep a conservative per-frame
+  // guard for manual DataChannels while Trystero handles its own transport.
+  var SAFE_DC_MAX_BYTES = 16 * 1024 * 1024;
+
+  // Pin the package so every CDN candidate exposes the same 0.27 action API.
+  var TRYSTERO_CANDIDATE_URLS = [
+    'https://esm.run/@trystero-p2p/torrent@0.27.0',
+    'https://esm.sh/@trystero-p2p/torrent@0.27.0',
+    'https://cdn.jsdelivr.net/npm/@trystero-p2p/torrent@0.27.0/+esm'
+  ];
+
+  var WEBTORRENT_TRACKERS = [
+    'wss://tracker.openwebtorrent.com',
+    'wss://tracker.btorrent.xyz',
+    'wss://tracker.webtorrent.dev'
+  ];
+
+  var BRIDGE_STORAGE_PREFIX = 'p2p_mesh_bridge_sig_v1:';
+  var BRIDGE_HELLO_INTERVAL_MS = 1800;
+  var MAX_SEEN_MSG_IDS = 2000;
+
+  window.addEventListener('unhandledrejection', function (event) {
+    console.error('[P2PMesh] Unhandled promise rejection:', event && event.reason ? event.reason : event);
+  });
+
+  function isFileProtocol() {
+    return Boolean(window.location && window.location.protocol === 'file:');
+  }
+
+  function safeGetStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (err) {
+      console.warn('[P2PMesh] localStorage.getItem failed:', key, err);
+      return null;
+    }
+  }
+
+  function safeSetStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (err) {
+      console.warn('[P2PMesh] localStorage.setItem failed:', key, err);
+    }
+  }
+
+  var urlParams = new URLSearchParams(window.location.search);
+  var initialRoom = (urlParams.get('room') || safeGetStorage('p2p_room_id') || 'mesh-room-1')
+    .trim()
+    .slice(0, 32) || 'mesh-room-1';
+  var initialName = (safeGetStorage('p2p_display_name') || ('User-' + Math.floor(100 + Math.random() * 900)))
+    .trim()
+    .slice(0, 20) || 'User-101';
+
+  var state = {
+    myId: 'peer-' + Math.random().toString(36).substring(2, 10),
+    myName: initialName,
+    roomId: initialRoom,
+    peers: new Map(),
+    peerAliases: new Map(),
+    seenMessageIds: new Set(),
+    messages: [],
+    filter: 'all',
+    demoEnabled: false,
+    remoteVoiceAudio: new Map(),
+    simCounter: 1,
+    bytesSent: 0,
+    bytesReceived: 0,
+    signalState: 'connecting',
+    signalError: '',
+    trysteroModule: null,
+    trysteroRoom: null,
+    sendChatAction: null,
+    connectAttemptId: 0,
+    broadcastChannel: null,
+    bridgeHeartbeatTimer: null,
+    seenBridgeSignalIds: new Set(),
+    bridgeChannels: new Map(),
+    earlyBridgeIce: new Map(),
+    manualPeers: new Map(),
+    callSessions: new Map(),
+    voiceStream: null,
+    voiceMode: null,
+    pendingManualOffer: null,
+    mediaRecorder: null,
+    voiceChunks: [],
+    voiceTimer: null,
+    isRecordingVoice: false
+  };
+
+  var el = {
+    toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+    closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+    sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+    peersSidebar: document.getElementById('peersSidebar'),
+    myNameDisplay: document.getElementById('myNameDisplay'),
+    currentRoomDisplay: document.getElementById('currentRoomDisplay'),
+    signalStatusBadge: document.getElementById('signalStatusBadge'),
+    signalDot: document.getElementById('signalDot'),
+    signalStatusText: document.getElementById('signalStatusText'),
+    retryConnectBtn: document.getElementById('retryConnectBtn'),
+    bwSentText: document.getElementById('bwSentText'),
+    bwRecvText: document.getElementById('bwRecvText'),
+    sidebarSent: document.getElementById('sidebarSent'),
+    sidebarRecv: document.getElementById('sidebarRecv'),
+    capacityBadge: document.getElementById('capacityBadge'),
+    capacityDot: document.getElementById('capacityDot'),
+    capacityText: document.getElementById('capacityText'),
+    demoToggleBtn: document.getElementById('demoToggleBtn'),
+    settingsBtn: document.getElementById('settingsBtn'),
+    settingsPopover: document.getElementById('settingsPopover'),
+    darkModeToggle: document.getElementById('darkModeToggle'),
+    voiceRoomBtn: document.getElementById('voiceRoomBtn'),
+    demoControlsPanel: document.getElementById('demoControlsPanel'),
+    simulatePeerBtn: document.getElementById('simulatePeerBtn'),
+    fillRoomBtn: document.getElementById('fillRoomBtn'),
+    clearDemoBtn: document.getElementById('clearDemoBtn'),
+    joinRoomForm: document.getElementById('joinRoomForm'),
+    roomIdInput: document.getElementById('roomIdInput'),
+    saveNameForm: document.getElementById('saveNameForm'),
+    displayNameInput: document.getElementById('displayNameInput'),
+    peersList: document.getElementById('peersList'),
+    filterTabs: document.querySelectorAll('.filter-tab'),
+    clearChatBtn: document.getElementById('clearChatBtn'),
+    chatMessages: document.getElementById('chatMessages'),
+    recipientSelect: document.getElementById('recipientSelect'),
+    routingHint: document.getElementById('routingHint'),
+    imageFileInput: document.getElementById('imageFileInput'),
+    pickImageBtn: document.getElementById('pickImageBtn'),
+    voiceRecordBtn: document.getElementById('voiceRecordBtn'),
+    voiceDot: document.getElementById('voiceDot'),
+    voiceBtnLabel: document.getElementById('voiceBtnLabel'),
+    mediaFileInput: document.getElementById('mediaFileInput'),
+    pickFileBtn: document.getElementById('pickFileBtn'),
+    messageForm: document.getElementById('messageForm'),
+    messageInput: document.getElementById('messageInput'),
+    toastContainer: document.getElementById('toastContainer')
+  };
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes || bytes <= 0) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch (err) {
+      console.warn('[P2PMesh] formatTime failed:', err);
+      return '';
+    }
+  }
+
+  function calcPayloadBytes(obj) {
+    try {
+      return new Blob([JSON.stringify(obj)]).size;
+    } catch (err) {
+      try {
+        return JSON.stringify(obj).length;
+      } catch (e2) {
+        console.warn('[P2PMesh] calcPayloadBytes failed:', e2);
+        return 0;
+      }
+    }
+  }
+
+  function recordSentBytes(bytes) {
+    state.bytesSent += Math.max(0, bytes || 0);
+    updateTelemetryUI();
+  }
+
+  function recordReceivedBytes(bytes) {
+    state.bytesReceived += Math.max(0, bytes || 0);
+    updateTelemetryUI();
+  }
+
+  function showToast(message, type) {
+    if (!el.toastContainer) return;
+    var item = document.createElement('div');
+    item.className = 'toast-item ' + (type || 'info');
+    item.textContent = message;
+    el.toastContainer.appendChild(item);
+    window.setTimeout(function () {
+      item.style.opacity = '0';
+      window.setTimeout(function () {
+        if (item.parentNode) item.parentNode.removeChild(item);
+      }, 300);
+    }, 3200);
+  }
+
+  function normalizePeerIdArg(rawPeer) {
+    if (typeof rawPeer === 'string') return rawPeer.trim();
+    if (rawPeer && typeof rawPeer === 'object') {
+      if (typeof rawPeer.peerId === 'string') return rawPeer.peerId.trim();
+    }
+    return '';
+  }
+
+  function resolveCanonicalPeerId(rawId) {
+    var cleaned = normalizePeerIdArg(rawId);
+    if (!cleaned) return '';
+    if (cleaned === state.myId) return state.myId;
+    if (state.peers.has(cleaned)) return cleaned;
+
+    if (state.peerAliases.has(cleaned)) {
+      var mapped = state.peerAliases.get(cleaned);
+      if (mapped && state.peers.has(mapped)) return mapped;
+    }
+
+    var foundCanonical = '';
+    state.peers.forEach(function (peerObj, canonId) {
+      if (foundCanonical) return;
+      if (canonId === cleaned || (peerObj && Array.isArray(peerObj.aliases) && peerObj.aliases.indexOf(cleaned) !== -1)) {
+        foundCanonical = canonId;
+      }
+    });
+
+    if (foundCanonical) {
+      state.peerAliases.set(cleaned, foundCanonical);
+      return foundCanonical;
+    }
+    return cleaned;
+  }
+
+  function registerPeerAlias(canonicalId, aliasId) {
+    var canon = normalizePeerIdArg(canonicalId);
+    var alias = normalizePeerIdArg(aliasId);
+    if (!canon || !alias || canon === state.myId || alias === state.myId) return;
+    state.peerAliases.set(alias, canon);
+    if (canon !== alias) state.peerAliases.set(canon, canon);
+    var peer = state.peers.get(canon);
+    if (peer) {
+      if (!Array.isArray(peer.aliases)) peer.aliases = [canon];
+      if (peer.aliases.indexOf(alias) === -1) peer.aliases.push(alias);
+    }
+  }
+
+  function createMessageId() {
+    return 'msg-' + state.myId + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 8);
+  }
+
+  function markMessageSeen(messageId) {
+    if (!messageId || typeof messageId !== 'string') return false;
+    if (state.seenMessageIds.has(messageId)) return true;
+    state.seenMessageIds.add(messageId);
+    if (state.seenMessageIds.size > MAX_SEEN_MSG_IDS) {
+      var oldest = state.seenMessageIds.values().next().value;
+      state.seenMessageIds.delete(oldest);
+    }
+    return false;
+  }
+
+  function canSendOnDataChannel(pc, dc, encodedBytes) {
+    if (!dc || dc.readyState !== 'open') return false;
+    var limit = SAFE_DC_MAX_BYTES;
+    if (pc && pc.sctp && typeof pc.sctp.maxMessageSize === 'number' && pc.sctp.maxMessageSize > 0) {
+      limit = pc.sctp.maxMessageSize;
+    }
+    if (encodedBytes > limit) {
+      console.warn('[P2PMesh] Payload exceeds DataChannel maxMessageSize:', encodedBytes, '>', limit);
+      showToast('Message too large for DataChannel (' + formatBytes(encodedBytes) + ' > ' + formatBytes(limit) + ').', 'error');
+      return false;
+    }
+    return true;
+  }
+
+  function updateProfileUI() {
+    el.myNameDisplay.textContent = state.myName;
+    el.currentRoomDisplay.textContent = state.roomId;
+    el.roomIdInput.value = state.roomId;
+    el.displayNameInput.value = state.myName;
+  }
+
+  function updateTelemetryUI() {
+    var sentStr = formatBytes(state.bytesSent);
+    var recvStr = formatBytes(state.bytesReceived);
+    el.bwSentText.textContent = '↑ ' + sentStr;
+    el.bwRecvText.textContent = '↓ ' + recvStr;
+    el.sidebarSent.textContent = sentStr;
+    el.sidebarRecv.textContent = recvStr;
+  }
+
+  function updateSignalUI() {
+    el.signalStatusBadge.className = 'pill status-pill ' + state.signalState;
+    el.signalDot.className = 'status-dot';
+    el.retryConnectBtn.classList.add('hidden');
+
+    if (state.signalState === 'connecting') {
+      el.signalDot.classList.add('dot-pulse');
+      el.signalStatusText.textContent = isFileProtocol() ? 'file:// connecting...' : 'Auto-connecting...';
+    } else if (state.signalState === 'ready') {
+      el.signalStatusText.textContent = isFileProtocol() ? 'file:// + WebTorrent Ready' : 'WebTorrent Ready';
+    } else if (state.signalState === 'demo') {
+      el.signalStatusText.textContent = 'Demo Mode';
+    } else if (state.signalState === 'error') {
+      el.signalStatusText.textContent = state.signalError || 'Connection error';
+      el.signalStatusBadge.title = state.signalError || 'Connection error';
+      el.retryConnectBtn.classList.remove('hidden');
+    }
+  }
+
+  function updateCapacityUI() {
+    el.capacityBadge.classList.add('hidden');
+    return;
+    var total = 1 + state.peers.size;
+    el.capacityText.textContent = total + ' / ' + MAX_USERS + ' users';
+    if (total >= MAX_USERS) {
+      el.capacityBadge.classList.add('full');
+    } else {
+      el.capacityBadge.classList.remove('full');
+    }
+    el.simulatePeerBtn.disabled = total >= MAX_USERS;
+  }
+
+  function updateRoutingHint() {
+    var val = el.recipientSelect.value;
+    if (val === 'public') {
+      el.routingHint.textContent = 'Broadcasts directly to all connected peers';
+      el.routingHint.classList.remove('dm-target');
+    } else {
+      var peer = state.peers.get(resolveCanonicalPeerId(val));
+      el.routingHint.textContent = peer
+        ? ('Direct P2P message strictly to ' + peer.name)
+        : 'Direct P2P message';
+      el.routingHint.classList.add('dm-target');
+    }
+  }
+
+  function updateRecipientDropdown() {
+    var prev = el.recipientSelect.value;
+    el.recipientSelect.innerHTML = '<option value="public">Everyone (Public Broadcast)</option>';
+    state.peers.forEach(function (peer) {
+      var opt = document.createElement('option');
+      opt.value = peer.id;
+      var tag = peer.type === 'simulated' ? ' (Sim)' :
+                peer.type === 'bridge' ? ' (Tab)' :
+                peer.type === 'manual' ? ' (SDP)' : '';
+      opt.textContent = 'DM: ' + peer.name + tag;
+      el.recipientSelect.appendChild(opt);
+    });
+    if (prev !== 'public' && state.peers.has(resolveCanonicalPeerId(prev))) {
+      el.recipientSelect.value = resolveCanonicalPeerId(prev);
+    } else {
+      el.recipientSelect.value = 'public';
+    }
+    updateRoutingHint();
+  }
+
+  function renderPeersList() {
+    var html = '';
+    html += '<div class="peer-card self">';
+    html += '  <div class="peer-info">';
+    html += '    <span class="peer-dot self"></span>';
+    html += '    <div class="peer-text">';
+    html += '      <p class="peer-name truncate">' + escapeHtml(state.myName) + ' (You)</p>';
+    html += '      <p class="peer-sub truncate">Room: ' + escapeHtml(state.roomId) + '</p>';
+    html += '    </div>';
+    html += '  </div>';
+    html += '  <span class="online-tag">Online</span>';
+    html += '</div>';
+
+    state.peers.forEach(function (peer) {
+      var kindLabel = peer.type === 'simulated' ? 'Sim' :
+                      peer.type === 'bridge' ? 'Tab' :
+                      peer.type === 'manual' ? 'SDP' : 'P2P';
+      html += '<div class="peer-card remote">';
+      html += '  <div class="peer-info">';
+      html += '    <span class="peer-dot ' + escapeHtml(peer.type) + '"></span>';
+      html += '    <div class="peer-text">';
+      html += '      <p class="peer-name truncate">' + escapeHtml(peer.name) + '</p>';
+      html += '      <p class="peer-sub">';
+      html += '        <span class="peer-kind-badge ' + escapeHtml(peer.type) + '">' + kindLabel + '</span>';
+      html += '        <span class="mono">' + escapeHtml(peer.id.slice(0, 8)) + '</span>';
+      html += '      </p>';
+      html += '    </div>';
+      html += '  </div>';
+      html += '  <div><button type="button" class="dm-btn" data-dm-peer="' + escapeHtml(peer.id) + '">DM</button> <button type="button" class="call-btn" data-call-peer="' + escapeHtml(peer.id) + '">Call</button></div>';
+      html += '</div>';
+    });
+
+    el.peersList.innerHTML = html;
+    updateCapacityUI();
+    updateRecipientDropdown();
+  }
+
+  function renderMessages() {
+    var filtered = state.messages.filter(function (msg) {
+      if (state.filter === 'all') return true;
+      if (state.filter === 'public') return msg.type === 'public';
+      if (state.filter === 'dm') return msg.type === 'dm';
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      el.chatMessages.innerHTML = '<div class="empty-feed">No messages yet. Share the same Room ID across devices to connect.</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < filtered.length; i++) {
+      var msg = filtered[i];
+      if (msg.type === 'system') {
+        html += '<div class="system-row"><span class="system-pill">' + escapeHtml(msg.text) + '</span></div>';
+        continue;
+      }
+
+      var isMine = msg.from === state.myId;
+      var isDM = msg.type === 'dm';
+      var scopeLabel = isDM
+        ? (isMine ? ('DM to ' + escapeHtml(msg.toName || 'Peer')) : ('DM from ' + escapeHtml(msg.name || 'Peer')))
+        : 'Public';
+
+      var statusHtml = '';
+      if (isMine && msg.status) {
+        var statusColor = msg.status === 'failed' ? '#be123c' : msg.status === 'sent' ? '#047857' : '#92400e';
+        statusHtml = '<span style="font-size:10px;font-weight:700;color:' + statusColor + ';">• ' + escapeHtml(msg.status) + '</span>';
+      }
+
+      html += '<div class="msg-row ' + (isMine ? 'mine' : '') + '">';
+      html += '  <div class="msg-meta">';
+      html += '    <span class="msg-author">' + escapeHtml(isMine ? 'You' : (msg.name || 'Peer')) + '</span>';
+      html += '    <span class="msg-scope-badge ' + (isDM ? 'dm' : 'public') + '">' + scopeLabel + '</span>';
+      html += '    <span class="msg-time">' + escapeHtml(formatTime(msg.timestamp)) + '</span>';
+      html += statusHtml;
+      html += '  </div>';
+      html += '  <div class="msg-bubble ' + (isDM ? 'dm' : 'public') + ' ' + (isMine ? 'mine' : 'other') + '">';
+
+      if (msg.text) {
+        html += '    <p class="msg-text">' + escapeHtml(msg.text) + '</p>';
+      }
+
+      if (msg.media && msg.media.dataUrl) {
+        var m = msg.media;
+        var safeUrl = escapeHtml(m.dataUrl);
+        var safeName = escapeHtml(m.name || 'attachment');
+        var safeSize = formatBytes(m.size || 0);
+        if (m.kind === 'image') {
+          html += '<div class="media-block">';
+          html += '  <img src="' + safeUrl + '" alt="' + safeName + '" class="media-img">';
+          html += '  <p class="media-caption">Compressed photo • ' + safeSize + '</p>';
+          html += '</div>';
+        } else if (m.kind === 'audio') {
+          html += '<div class="media-block">';
+          html += '  <audio controls src="' + safeUrl + '" class="media-audio"></audio>';
+          html += '  <p class="media-caption">Voice note • ' + safeSize + '</p>';
+          html += '</div>';
+        } else if (m.kind === 'video') {
+          html += '<div class="media-block">';
+          html += '  <video controls src="' + safeUrl + '" class="media-video"></video>';
+          html += '  <p class="media-caption">' + safeName + ' • ' + safeSize + '</p>';
+          html += '</div>';
+        } else {
+          html += '<div class="file-card">';
+          html += '  <span class="truncate">' + safeName + ' (' + safeSize + ')</span>';
+          html += '  <a href="' + safeUrl + '" download="' + safeName + '">Save</a>';
+          html += '</div>';
+        }
+      }
+
+      html += '  </div>';
+      html += '</div>';
+    }
+
+    el.chatMessages.innerHTML = html;
+    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  }
+
+  function addSystemMessage(text) {
+    state.messages.push({
+      messageId: createMessageId(),
+      type: 'system',
+      text: text,
+      timestamp: Date.now()
+    });
+    renderMessages();
+  }
+
+  function addChatMessage(msg) {
+    if (!msg || typeof msg !== 'object') return false;
+    var msgId = (typeof msg.messageId === 'string' && msg.messageId.trim()) ? msg.messageId.trim() : createMessageId();
+    if (markMessageSeen(msgId)) {
+      return false;
+    }
+    var normalizedMsg = Object.assign({}, msg, {
+      messageId: msgId,
+      to: msg.to || msg.targetPeerId || null,
+      targetPeerId: msg.targetPeerId || msg.to || null
+    });
+    state.messages.push(normalizedMsg);
+    renderMessages();
+    return true;
+  }
+
+  function updateMessageStatus(messageId, status) {
+    for (var i = state.messages.length - 1; i >= 0; i--) {
+      if (state.messages[i].messageId === messageId) {
+        state.messages[i].status = status;
+        renderMessages();
+        break;
+      }
+    }
+  }
+
+  function safeSendChat(payload, targetPeerId) {
+    if (typeof state.sendChatAction !== 'function') {
+      return false;
+    }
+    try {
+      var cleanTarget = targetPeerId ? resolveCanonicalPeerId(targetPeerId) : '';
+      var wirePayload = Object.assign({}, payload, {
+        targetPeerId: cleanTarget || (payload && payload.targetPeerId) || null
+      });
+      var sendResult;
+      if (cleanTarget) {
+        // Trystero 0.27 uses an options object for a targeted action send.
+        sendResult = state.sendChatAction(wirePayload, { target: cleanTarget });
+      } else {
+        sendResult = state.sendChatAction(wirePayload);
+      }
+      if (sendResult && typeof sendResult.catch === 'function') {
+        sendResult.catch(function (err) {
+          console.error('[P2PMesh] Chat send rejected:', err);
+          if (payload && payload.messageId) updateMessageStatus(payload.messageId, 'failed');
+        });
+      }
+      return true;
+    } catch (err) {
+      var reason = (err && err.message) ? err.message : String(err || 'sendChat failed');
+      console.error('[P2PMesh] safeSendChat failed:', reason, err);
+      state.signalState = 'error';
+      state.signalError = reason;
+      updateSignalUI();
+      return false;
+    }
+  }
+
+  function handleIncomingPeerPayload(payload, peerId) {
+    if (!payload || typeof payload !== 'object') return;
+    var transportPeerId = resolveCanonicalPeerId(peerId);
+    var rawSenderId = (typeof payload.from === 'string' && payload.from.trim()) ? payload.from.trim() : transportPeerId;
+    // The message context is the transport authority. Payload `from` is only a
+    // display/application identifier, so it must never replace a routable peerId.
+    var senderId = transportPeerId || resolveCanonicalPeerId(rawSenderId);
+    if (!senderId || senderId === state.myId) return;
+
+    if (transportPeerId && transportPeerId !== senderId) {
+      registerPeerAlias(senderId, transportPeerId);
+    }
+    if (rawSenderId && rawSenderId !== senderId) {
+      registerPeerAlias(senderId, rawSenderId);
+    }
+
+    recordReceivedBytes(calcPayloadBytes(payload));
+
+    var existing = state.peers.get(senderId);
+    if (!existing && state.peers.size < MAX_USERS - 1) {
+      state.peers.set(senderId, {
+        id: senderId,
+        appId: rawSenderId,
+        name: payload.name ? String(payload.name).slice(0, 20) : ('Peer-' + senderId.slice(0, 6)),
+        type: 'trystero',
+        aliases: rawSenderId && rawSenderId !== senderId ? [senderId, rawSenderId] : [senderId]
+      });
+      registerPeerAlias(senderId, senderId);
+      renderPeersList();
+    } else if (existing) {
+      existing.appId = rawSenderId;
+      if (payload.name && existing.name !== payload.name) {
+        existing.name = String(payload.name).slice(0, 20);
+        renderPeersList();
+      }
+    }
+
+    if (payload.type === 'profile') {
+      return;
+    }
+
+    if (payload.type === 'call-control') {
+      handleCallControl(payload, senderId);
+      return;
+    }
+
+    if (payload.type === 'dm') {
+      if (payload.to && payload.to !== state.myId) {
+        return;
+      }
+      addChatMessage({
+        messageId: payload.messageId || createMessageId(),
+        type: 'dm',
+        from: senderId,
+        to: state.myId,
+        targetPeerId: state.myId,
+        name: payload.name || (existing ? existing.name : 'Peer'),
+        text: payload.text || '',
+        media: payload.media || null,
+        timestamp: payload.timestamp || Date.now()
+      });
+      return;
+    }
+
+    addChatMessage({
+      messageId: payload.messageId || createMessageId(),
+      type: 'public',
+      from: senderId,
+      to: null,
+      targetPeerId: null,
+      name: payload.name || (existing ? existing.name : 'Peer'),
+      text: payload.text || '',
+      media: payload.media || null,
+      timestamp: payload.timestamp || Date.now()
+    });
+  }
+
+  function callAudioElement(peerId, stream) {
+    var audio = document.getElementById('call-audio-' + peerId);
+    if (!audio) { audio = document.createElement('audio'); audio.id = 'call-audio-' + peerId; audio.autoplay = true; audio.playsInline = true; audio.hidden = true; document.body.appendChild(audio); }
+    audio.srcObject = stream;
+    audio.play().catch(function () {});
+  }
+
+  function sendCallControl(peerId, action, data) {
+    var peer = state.peers.get(resolveCanonicalPeerId(peerId));
+    if (!peer) return;
+    safeSendChat(Object.assign({ messageId:createMessageId(), type:'call-control', callType:'direct', action:action, from:state.myId, to:peer.appId || null, targetPeerId:peer.id, name:state.myName, timestamp:Date.now() }, data || {}), peer.id);
+  }
+
+  function startTrysteroVoice(targetPeerId, mode) {
+    if (!state.trysteroRoom || typeof state.trysteroRoom.addStream !== 'function') { showToast('Voice is not ready yet.', 'error'); return; }
+    if (state.voiceStream) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Microphone access is unavailable.', 'error'); return; }
+    navigator.mediaDevices.getUserMedia({ audio:true, video:false }).then(function (stream) {
+      state.voiceStream = stream;
+      state.voiceMode = mode || 'room';
+      var options = { metadata:{ type:'voice-call', callType:state.voiceMode } };
+      if (targetPeerId) options.target = targetPeerId;
+      return state.trysteroRoom.addStream(stream, options);
+    }).then(function () { showToast(state.voiceMode === 'direct' ? 'Voice call connected.' : 'Joined voice room.', 'success'); })
+      .catch(function (err) { showToast('Could not start voice: ' + (err.message || err), 'error'); });
+  }
+
+  function stopTrysteroVoice() {
+    if (!state.voiceStream) return;
+    safeSendChat({ messageId:createMessageId(), type:'call-control', callType:state.voiceMode || 'room', action:'voice-leave', from:state.myId, name:state.myName, timestamp:Date.now() });
+    if (state.trysteroRoom && typeof state.trysteroRoom.removeStream === 'function') {
+      try { state.trysteroRoom.removeStream(state.voiceStream); } catch (err) { console.warn('[P2PMesh] removeStream failed:', err); }
+    }
+    state.voiceStream.getTracks().forEach(function (track) { track.stop(); });
+    state.voiceStream = null;
+    state.voiceMode = null;
+  }
+
+  function stopRemoteAudio(peerId) {
+    var audio = state.remoteVoiceAudio.get(peerId);
+    if (audio) { audio.pause(); audio.srcObject = null; state.remoteVoiceAudio.delete(peerId); }
+  }
+
+  function handleCallControl(payload, senderId) {
+    var id = resolveCanonicalPeerId(senderId); if (!id) return;
+    if (payload.action === 'call-offer') {
+      if (!confirm((payload.name || 'A peer') + ' is calling. Accept voice call?')) { sendCallControl(id, 'call-reject'); return; }
+      startTrysteroVoice(id, 'direct');
+    } else if (payload.action === 'call-hangup' || payload.action === 'call-reject') {
+      stopTrysteroVoice();
+      showToast(payload.action === 'call-reject' ? 'Call declined.' : 'Call ended.', 'info');
+    } else if (payload.action === 'voice-leave') {
+      stopRemoteAudio(id);
+    }
+  }
+
+  function emitBridgeSignal(roomId, body) {
+    var packet = Object.assign({
+      sigId: 'sig-' + state.myId + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+      roomId: roomId,
+      from: state.myId,
+      fromName: state.myName,
+      ts: Date.now()
+    }, body);
+    state.seenBridgeSignalIds.add(packet.sigId);
+    if (state.broadcastChannel) {
+      try {
+        state.broadcastChannel.postMessage(packet);
+      } catch (err) {
+        console.warn('[P2PMesh] BroadcastChannel postMessage failed:', err);
+      }
+    }
+    safeSetStorage(BRIDGE_STORAGE_PREFIX + roomId, JSON.stringify(packet));
+  }
+
+  function cleanupBridgePeer(peerId, announceLeave) {
+    var cleanId = resolveCanonicalPeerId(peerId);
+    if (!cleanId) return;
+    var entry = state.bridgeChannels.get(cleanId);
+    if (entry) {
+      try { if (entry.dc) entry.dc.close(); } catch (err) { console.warn('[P2PMesh] bridge dc.close error:', err); }
+      try { if (entry.pc) entry.pc.close(); } catch (err) { console.warn('[P2PMesh] bridge pc.close error:', err); }
+      state.bridgeChannels.delete(cleanId);
+    }
+    state.earlyBridgeIce.delete(cleanId);
+    var peer = state.peers.get(cleanId);
+    if (peer && peer.type === 'bridge') {
+      state.peers.delete(cleanId);
+      renderPeersList();
+      if (announceLeave) {
+        addSystemMessage(peer.name + ' (' + cleanId.slice(0, 8) + ') left the room.');
+      }
+    }
+  }
+
+  function flushEarlyBridgeIce(cleanRemoteId, entry) {
+    var queued = state.earlyBridgeIce.get(cleanRemoteId);
+    if (!queued || !queued.length) return;
+    for (var i = 0; i < queued.length; i++) {
+      if (entry.remoteDescriptionSet) {
+        entry.pc.addIceCandidate(new window.RTCIceCandidate(queued[i])).catch(function (err) {
+          console.warn('[P2PMesh] addIceCandidate (flushed) failed:', cleanRemoteId, err);
+        });
+      } else {
+        entry.pendingIce.push(queued[i]);
+      }
+    }
+    state.earlyBridgeIce.delete(cleanRemoteId);
+  }
+
+  function setupBridgeDataChannel(peerId, pc, dc, remoteName) {
+    var cleanId = resolveCanonicalPeerId(peerId);
+    if (!cleanId) return;
+
+    dc.onmessage = function (ev) {
+      try {
+        var parsed = JSON.parse(ev.data);
+        handleIncomingPeerPayload(parsed, cleanId);
+      } catch (err) {
+        console.warn('[P2PMesh] Malformed bridge DataChannel frame:', err);
+      }
+    };
+
+    dc.onopen = function () {
+      if (state.peers.size >= MAX_USERS - 1 && !state.peers.has(cleanId)) {
+        try { dc.close(); } catch (err) { console.warn('[P2PMesh] dc.close at capacity failed:', err); }
+        return;
+      }
+      var wasKnown = state.peers.has(cleanId);
+      var displayLabel = remoteName || ('Tab-' + cleanId.slice(5, 9));
+      state.peers.set(cleanId, {
+        id: cleanId,
+        name: displayLabel,
+        type: 'bridge',
+        aliases: [cleanId]
+      });
+      registerPeerAlias(cleanId, cleanId);
+      renderPeersList();
+      if (!wasKnown) {
+        addSystemMessage('Peer ' + displayLabel + ' (' + cleanId.slice(0, 8) + ') joined "' + state.roomId + '" via Tab DataChannel.');
+      }
+      try {
+        dc.send(JSON.stringify({
+          messageId: createMessageId(),
+          type: 'profile',
+          from: state.myId,
+          name: state.myName,
+          timestamp: Date.now()
+        }));
+      } catch (err) {
+        console.warn('[P2PMesh] Bridge profile send failed:', err);
+      }
+    };
+
+    dc.onclose = function () {
+      cleanupBridgePeer(cleanId, true);
+    };
+  }
+
+  function createBridgePeerConnection(remoteId, remoteName, isInitiator, roomId) {
+    var cleanRemoteId = resolveCanonicalPeerId(remoteId);
+    if (!cleanRemoteId || typeof window.RTCPeerConnection === 'undefined') return null;
+    if (state.bridgeChannels.has(cleanRemoteId)) {
+      return state.bridgeChannels.get(cleanRemoteId);
+    }
+    if (state.peers.size >= MAX_USERS - 1) {
+      return null;
+    }
+
+    var pc = new window.RTCPeerConnection({
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    });
+
+    var entry = {
+      pc: pc,
+      dc: null,
+      isInitiator: isInitiator,
+      remoteName: remoteName || ('Tab-' + cleanRemoteId.slice(5, 9)),
+      remoteDescriptionSet: false,
+      pendingIce: []
+    };
+    state.bridgeChannels.set(cleanRemoteId, entry);
+
+    pc.onicecandidate = function (ev) {
+      if (ev.candidate) {
+        emitBridgeSignal(roomId, {
+          kind: 'ice',
+          to: cleanRemoteId,
+          candidate: ev.candidate
+        });
+      }
+    };
+
+    pc.onconnectionstatechange = function () {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected') {
+        cleanupBridgePeer(cleanRemoteId, false);
+      }
+    };
+
+    if (isInitiator) {
+      var dc = pc.createDataChannel('mesh-chat', { ordered: true });
+      entry.dc = dc;
+      setupBridgeDataChannel(cleanRemoteId, pc, dc, entry.remoteName);
+
+      pc.createOffer()
+        .then(function (offer) {
+          return pc.setLocalDescription(offer).then(function () {
+            emitBridgeSignal(roomId, {
+              kind: 'offer',
+              to: cleanRemoteId,
+              sdp: pc.localDescription
+            });
+          });
+        })
+        .catch(function (err) {
+          console.error('[P2PMesh] Bridge createOffer failed:', cleanRemoteId, err);
+          cleanupBridgePeer(cleanRemoteId, false);
+        });
+    } else {
+      pc.ondatachannel = function (ev) {
+        entry.dc = ev.channel;
+        setupBridgeDataChannel(cleanRemoteId, pc, ev.channel, entry.remoteName);
+      };
+    }
+
+    flushEarlyBridgeIce(cleanRemoteId, entry);
+    return entry;
+  }
+
+  function handleBridgeSignalMessage(msg, activeRoomId) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.roomId !== activeRoomId) return;
+    var remoteId = resolveCanonicalPeerId(msg.from);
+    if (!remoteId || remoteId === state.myId) return;
+    var targetId = resolveCanonicalPeerId(msg.to || '');
+    if (targetId && targetId !== state.myId) return;
+    if (msg.sigId && state.seenBridgeSignalIds.has(msg.sigId)) return;
+    if (msg.sigId) state.seenBridgeSignalIds.add(msg.sigId);
+
+    var remoteName = msg.fromName || ('Tab-' + remoteId.slice(5, 9));
+
+    if (msg.kind === 'hello') {
+      var existingEntry = state.bridgeChannels.get(remoteId);
+      if (existingEntry) {
+        existingEntry.remoteName = remoteName;
+        var peerObj = state.peers.get(remoteId);
+        if (peerObj && peerObj.name !== remoteName) {
+          peerObj.name = remoteName;
+          renderPeersList();
+        }
+        return;
+      }
+      if (state.myId < remoteId) {
+        createBridgePeerConnection(remoteId, remoteName, true, activeRoomId);
+      }
+      return;
+    }
+
+    if (msg.kind === 'offer' && msg.sdp) {
+      var answerEntry = createBridgePeerConnection(remoteId, remoteName, false, activeRoomId);
+      if (!answerEntry) return;
+      answerEntry.pc.setRemoteDescription(new window.RTCSessionDescription(msg.sdp))
+        .then(function () {
+          answerEntry.remoteDescriptionSet = true;
+          for (var i = 0; i < answerEntry.pendingIce.length; i++) {
+            answerEntry.pc.addIceCandidate(new window.RTCIceCandidate(answerEntry.pendingIce[i])).catch(function (err) {
+              console.warn('[P2PMesh] addIceCandidate (pending offer) failed:', remoteId, err);
+            });
+          }
+          answerEntry.pendingIce = [];
+          flushEarlyBridgeIce(remoteId, answerEntry);
+          return answerEntry.pc.createAnswer();
+        })
+        .then(function (answer) {
+          return answerEntry.pc.setLocalDescription(answer).then(function () {
+            emitBridgeSignal(activeRoomId, {
+              kind: 'answer',
+              to: remoteId,
+              sdp: answerEntry.pc.localDescription
+            });
+          });
+        })
+        .catch(function (err) {
+          console.error('[P2PMesh] Bridge handle offer failed:', remoteId, err);
+          cleanupBridgePeer(remoteId, false);
+        });
+      return;
+    }
+
+    if (msg.kind === 'answer' && msg.sdp) {
+      var offerEntry = state.bridgeChannels.get(remoteId);
+      if (!offerEntry) return;
+      offerEntry.pc.setRemoteDescription(new window.RTCSessionDescription(msg.sdp))
+        .then(function () {
+          offerEntry.remoteDescriptionSet = true;
+          for (var i = 0; i < offerEntry.pendingIce.length; i++) {
+            offerEntry.pc.addIceCandidate(new window.RTCIceCandidate(offerEntry.pendingIce[i])).catch(function (err) {
+              console.warn('[P2PMesh] addIceCandidate (pending answer) failed:', remoteId, err);
+            });
+          }
+          offerEntry.pendingIce = [];
+          flushEarlyBridgeIce(remoteId, offerEntry);
+        })
+        .catch(function (err) {
+          console.error('[P2PMesh] Bridge handle answer failed:', remoteId, err);
+          cleanupBridgePeer(remoteId, false);
+        });
+      return;
+    }
+
+    if (msg.kind === 'ice' && msg.candidate) {
+      var iceEntry = state.bridgeChannels.get(remoteId);
+      if (!iceEntry) {
+        if (!state.earlyBridgeIce.has(remoteId)) {
+          state.earlyBridgeIce.set(remoteId, []);
+        }
+        state.earlyBridgeIce.get(remoteId).push(msg.candidate);
+        return;
+      }
+      if (iceEntry.remoteDescriptionSet) {
+        iceEntry.pc.addIceCandidate(new window.RTCIceCandidate(msg.candidate)).catch(function (err) {
+          console.warn('[P2PMesh] Bridge addIceCandidate failed:', remoteId, err);
+        });
+      } else {
+        iceEntry.pendingIce.push(msg.candidate);
+      }
+    }
+  }
+
+  function sendViaBridgeChannel(payload, targetPeerId) {
+    var sentCount = 0;
+    var cleanTarget = targetPeerId ? resolveCanonicalPeerId(targetPeerId) : '';
+    var encoded = JSON.stringify(payload);
+    var encodedBytes = calcPayloadBytes(payload);
+    state.bridgeChannels.forEach(function (entry, peerId) {
+      var canonPeer = resolveCanonicalPeerId(peerId);
+      if (cleanTarget && canonPeer !== cleanTarget) return;
+      if (entry && entry.dc && entry.dc.readyState === 'open') {
+        if (!canSendOnDataChannel(entry.pc, entry.dc, encodedBytes)) return;
+        try {
+          entry.dc.send(encoded);
+          sentCount++;
+        } catch (err) {
+          console.error('[P2PMesh] Bridge dc.send failed:', canonPeer, err);
+        }
+      }
+    });
+    return sentCount;
+  }
+
+  function teardownTabBridge() {
+    if (state.bridgeHeartbeatTimer) {
+      window.clearInterval(state.bridgeHeartbeatTimer);
+      state.bridgeHeartbeatTimer = null;
+    }
+    if (state.broadcastChannel) {
+      try {
+        state.broadcastChannel.close();
+      } catch (err) {
+        console.warn('[P2PMesh] BroadcastChannel close failed:', err);
+      }
+      state.broadcastChannel = null;
+    }
+    var ids = [];
+    state.bridgeChannels.forEach(function (_, k) { ids.push(k); });
+    for (var i = 0; i < ids.length; i++) {
+      cleanupBridgePeer(ids[i], false);
+    }
+    state.earlyBridgeIce.clear();
+  }
+
+  function initTabBridge(roomId) {
+    teardownTabBridge();
+
+    var onStorageEvent = function (ev) {
+      if (!ev || ev.key !== BRIDGE_STORAGE_PREFIX + roomId || !ev.newValue) return;
+      try {
+        handleBridgeSignalMessage(JSON.parse(ev.newValue), roomId);
+      } catch (err) {
+        console.warn('[P2PMesh] Malformed storage bridge signal:', err);
+      }
+    };
+    window.addEventListener('storage', onStorageEvent);
+
+    if (typeof window.BroadcastChannel === 'function') {
+      try {
+        var bc = new window.BroadcastChannel('p2p_mesh_bridge_bc:' + roomId);
+        bc.onmessage = function (ev) {
+          handleBridgeSignalMessage(ev && ev.data, roomId);
+        };
+        state.broadcastChannel = bc;
+      } catch (err) {
+        console.warn('[P2PMesh] BroadcastChannel init failed:', err);
+        state.broadcastChannel = null;
+      }
+    }
+
+    emitBridgeSignal(roomId, { kind: 'hello' });
+    state.bridgeHeartbeatTimer = window.setInterval(function () {
+      if (state.roomId === roomId) {
+        emitBridgeSignal(roomId, { kind: 'hello' });
+      }
+    }, BRIDGE_HELLO_INTERVAL_MS);
+
+    window.addEventListener('beforeunload', function () {
+      var bcRef = state.broadcastChannel;
+      if (bcRef) {
+        try { bcRef.close(); } catch (err) {}
+      }
+    });
+  }
+
+  function waitForIceGatheringComplete(pc) {
+    return new Promise(function (resolve) {
+      if (!pc || pc.iceGatheringState === 'complete') {
+        resolve();
+        return;
+      }
+      var settled = false;
+      function finish() {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        pc.removeEventListener('icegatheringstatechange', onStateChange);
+        resolve();
+      }
+      function onStateChange() {
+        if (pc.iceGatheringState === 'complete') {
+          finish();
+        }
+      }
+      var timer = window.setTimeout(function () {
+        console.warn('[P2PMesh] Manual SDP ICE gathering timed out after 10s; using gathered candidates.');
+        finish();
+      }, 10000);
+      pc.addEventListener('icegatheringstatechange', onStateChange);
+    });
+  }
+
+  function attachManualDataChannel(peerId, pc, dc, remoteName) {
+    var cleanId = resolveCanonicalPeerId(peerId);
+    if (!cleanId) return;
+
+    dc.onmessage = function (ev) {
+      try {
+        var parsed = JSON.parse(ev.data);
+        handleIncomingPeerPayload(parsed, cleanId);
+      } catch (err) {
+        console.warn('[P2PMesh] Malformed manual DataChannel frame:', err);
+      }
+    };
+    dc.onopen = function () {
+      if (state.peers.size >= MAX_USERS - 1 && !state.peers.has(cleanId)) {
+        try { dc.close(); } catch (err) {}
+        return;
+      }
+      var label = remoteName || ('Manual-' + cleanId.slice(0, 5));
+      state.peers.set(cleanId, { id: cleanId, name: label, type: 'manual', aliases: [cleanId] });
+      registerPeerAlias(cleanId, cleanId);
+      renderPeersList();
+      addSystemMessage('Peer ' + label + ' (' + cleanId.slice(0, 8) + ') joined via Manual WebRTC DataChannel.');
+      try {
+        dc.send(JSON.stringify({
+          messageId: createMessageId(),
+          type: 'profile',
+          from: state.myId,
+          name: state.myName,
+          timestamp: Date.now()
+        }));
+      } catch (err) {
+        console.warn('[P2PMesh] Manual profile send failed:', err);
+      }
+    };
+    dc.onclose = function () {
+      state.manualPeers.delete(cleanId);
+      if (state.peers.has(cleanId)) {
+        var p = state.peers.get(cleanId);
+        state.peers.delete(cleanId);
+        renderPeersList();
+        addSystemMessage('Peer ' + p.name + ' (' + cleanId.slice(0, 8) + ') left the room.');
+      }
+    };
+  }
+
+  window.P2PMeshManualSDP = {
+    createOffer: function () {
+      var pc = new window.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      var dc = pc.createDataChannel('mesh-manual', { ordered: true });
+      var tempId = 'manual-' + Math.random().toString(36).substring(2, 9);
+      state.pendingManualOffer = { pc: pc, dc: dc, peerId: tempId };
+      attachManualDataChannel(tempId, pc, dc, 'Manual-Offerer');
+      return pc.createOffer()
+        .then(function (offer) { return pc.setLocalDescription(offer); })
+        .then(function () { return waitForIceGatheringComplete(pc); })
+        .then(function () {
+          return JSON.stringify({ peerId: state.myId, name: state.myName, sdp: pc.localDescription });
+        });
+    },
+    acceptOfferAndCreateAnswer: function (offerJson) {
+      var parsed = typeof offerJson === 'string' ? JSON.parse(offerJson) : offerJson;
+      var remoteId = resolveCanonicalPeerId(parsed.peerId || ('manual-' + Math.random().toString(36).substring(2, 8)));
+      var pc = new window.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      state.manualPeers.set(remoteId, { pc: pc, dc: null, name: parsed.name || 'Manual-Peer' });
+      pc.ondatachannel = function (ev) {
+        state.manualPeers.get(remoteId).dc = ev.channel;
+        attachManualDataChannel(remoteId, pc, ev.channel, parsed.name || 'Manual-Peer');
+      };
+      return pc.setRemoteDescription(new window.RTCSessionDescription(parsed.sdp))
+        .then(function () { return pc.createAnswer(); })
+        .then(function (answer) { return pc.setLocalDescription(answer); })
+        .then(function () { return waitForIceGatheringComplete(pc); })
+        .then(function () {
+          return JSON.stringify({ peerId: state.myId, name: state.myName, sdp: pc.localDescription });
+        });
+    },
+    acceptAnswer: function (answerJson) {
+      var parsed = typeof answerJson === 'string' ? JSON.parse(answerJson) : answerJson;
+      var pending = state.pendingManualOffer;
+      if (!pending) return Promise.reject(new Error('No pending manual offer'));
+      var remoteId = resolveCanonicalPeerId(parsed.peerId || pending.peerId);
+      state.manualPeers.set(remoteId, { pc: pending.pc, dc: pending.dc, name: parsed.name || 'Manual-Answerer' });
+      attachManualDataChannel(remoteId, pending.pc, pending.dc, parsed.name || 'Manual-Answerer');
+      return pending.pc.setRemoteDescription(new window.RTCSessionDescription(parsed.sdp)).then(function () {
+        state.pendingManualOffer = null;
+        return 'Connected';
+      });
+    }
+  };
+
+  function importWithTimeout(url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = window.setTimeout(function () {
+        if (!settled) {
+          settled = true;
+          reject(new Error('Import timed out (' + timeoutMs + 'ms): ' + url));
+        }
+      }, timeoutMs);
+
+      import(url).then(
+        function (mod) {
+          if (!settled) {
+            settled = true;
+            window.clearTimeout(timer);
+            resolve(mod);
+          }
+        },
+        function (err) {
+          if (!settled) {
+            settled = true;
+            window.clearTimeout(timer);
+            reject(err);
+          }
+        }
+      );
+    });
+  }
+
+  function loadTrysteroTorrent() {
+    if (state.trysteroModule && typeof state.trysteroModule.joinRoom === 'function') {
+      return Promise.resolve(state.trysteroModule);
+    }
+
+    var idx = 0;
+    var errors = [];
+
+    function tryNext() {
+      if (idx >= TRYSTERO_CANDIDATE_URLS.length) {
+        var summary = errors.length ? errors.join(' | ') : 'All WebTorrent Trystero module sources failed';
+        return Promise.reject(new Error(summary));
+      }
+      var url = TRYSTERO_CANDIDATE_URLS[idx++];
+      return importWithTimeout(url, IMPORT_TIMEOUT_MS).then(
+        function (mod) {
+          if (mod && typeof mod.joinRoom === 'function') {
+            state.trysteroModule = mod;
+            return mod;
+          }
+          errors.push(url + ' (missing joinRoom)');
+          return tryNext();
+        },
+        function (err) {
+          console.warn('[P2PMesh] Module import failed for', url, err);
+          errors.push(url + ' (' + (err && err.message ? err.message : 'failed') + ')');
+          return tryNext();
+        }
+      );
+    }
+
+    return tryNext();
+  }
+
+  function normalizeTrysteroAction(rawAction) {
+    if (!rawAction || typeof rawAction !== 'object') {
+      return { send: null, onMessage: null };
+    }
+    return {
+      send: typeof rawAction.send === 'function' ? rawAction.send : null,
+      // onReceive is only an admission/validation hook in Trystero 0.27.
+      // onMessage receives the completed payload and its sender context.
+      onMessage: typeof rawAction.onMessage === 'function' ? rawAction.onMessage : null
+    };
+  }
+
+  function handleSafePeerJoin(rawPeerId, roomId) {
+    try {
+      var peerId = resolveCanonicalPeerId(rawPeerId);
+      if (!peerId || peerId === state.myId) {
+        return;
+      }
+
+      if (state.peers.size >= MAX_USERS - 1 && !state.peers.has(peerId)) {
+        var fullMsg = {
+          messageId: createMessageId(),
+          type: 'dm',
+          from: state.myId,
+          to: peerId,
+          targetPeerId: peerId,
+          name: state.myName,
+          text: 'Room is at full capacity (' + MAX_USERS + '/' + MAX_USERS + ' users).',
+          timestamp: Date.now()
+        };
+        if (safeSendChat(fullMsg, peerId)) {
+          recordSentBytes(calcPayloadBytes(fullMsg));
+        }
+        showToast('Room full (' + MAX_USERS + ' users). Rejected extra peer.', 'warning');
+        return;
+      }
+
+      if (!state.peers.has(peerId)) {
+        var defaultLabel = 'Peer-' + peerId.slice(0, 6);
+        state.peers.set(peerId, {
+          id: peerId,
+          name: defaultLabel,
+          type: 'trystero',
+          aliases: [peerId]
+        });
+        registerPeerAlias(peerId, peerId);
+        renderPeersList();
+        addSystemMessage('Peer ' + defaultLabel + ' (' + peerId.slice(0, 8) + ') joined "' + roomId + '".');
+
+        var greet = {
+          messageId: createMessageId(),
+          type: 'profile',
+          from: state.myId,
+          name: state.myName,
+          timestamp: Date.now()
+        };
+        if (safeSendChat(greet, peerId)) {
+          recordSentBytes(calcPayloadBytes(greet));
+        }
+      }
+    } catch (err) {
+      console.warn('[P2PMesh] handleSafePeerJoin guard caught:', err);
+    }
+  }
+
+  function leaveCurrentRoom() {
+    if (state.trysteroRoom && typeof state.trysteroRoom.leave === 'function') {
+      try {
+        var leavePromise = state.trysteroRoom.leave();
+        if (leavePromise && typeof leavePromise.catch === 'function') {
+          leavePromise.catch(function (err) {
+            console.warn('[P2PMesh] trysteroRoom.leave rejected:', err);
+          });
+        }
+      } catch (err) {
+        console.warn('[P2PMesh] trysteroRoom.leave threw:', err);
+      }
+    }
+    state.trysteroRoom = null;
+    state.sendChatAction = null;
+
+    var toRemove = [];
+    state.peers.forEach(function (peer, id) {
+      if (peer.type === 'trystero' || peer.type === 'bridge') {
+        toRemove.push(id);
+      }
+    });
+    for (var i = 0; i < toRemove.length; i++) {
+      state.peers.delete(toRemove[i]);
+    }
+    state.peerAliases.clear();
+    renderPeersList();
+  }
+
+  function connectToRoom(roomId) {
+    var cleanRoom = (roomId || 'mesh-room-1').trim().slice(0, 32) || 'mesh-room-1';
+    state.roomId = cleanRoom;
+    safeSetStorage('p2p_room_id', cleanRoom);
+    updateProfileUI();
+    initTabBridge(cleanRoom);
+
+    if (state.demoEnabled) {
+      state.signalState = 'demo';
+      state.signalError = '';
+      updateSignalUI();
+      return Promise.resolve();
+    }
+
+    var attemptId = ++state.connectAttemptId;
+    leaveCurrentRoom();
+    state.signalState = 'connecting';
+    state.signalError = '';
+    updateSignalUI();
+
+    return loadTrysteroTorrent().then(
+      function (mod) {
+        if (attemptId !== state.connectAttemptId) return;
+
+        var room = mod.joinRoom(
+          {
+            appId: 'p2p-mesh-chat-v1',
+            trackerUrls: WEBTORRENT_TRACKERS
+          },
+          cleanRoom
+        );
+
+        state.trysteroRoom = room;
+
+        var rawAction = typeof room.makeAction === 'function' ? room.makeAction('chat') : null;
+        var normalized = normalizeTrysteroAction(rawAction);
+        if (typeof room.onPeerJoin !== 'function' || typeof room.onPeerLeave !== 'function' ||
+            typeof normalized.send !== 'function' || typeof normalized.onMessage !== 'function') {
+          state.signalState = 'error';
+          state.signalError = 'Loaded Trystero module does not expose the required 0.27 room/action API.';
+          updateSignalUI();
+          addSystemMessage(state.signalError);
+          return;
+        }
+        state.sendChatAction = normalized.send;
+
+        room.onPeerJoin(function (context) {
+          var peerId = normalizePeerIdArg(context);
+          if (peerId) handleSafePeerJoin(peerId, cleanRoom);
+        }, { replay: true });
+
+        room.onPeerLeave(function (context) {
+          var peerId = normalizePeerIdArg(context);
+          if (!peerId) return;
+          var canonicalId = resolveCanonicalPeerId(peerId);
+          var existing = state.peers.get(canonicalId);
+          if (existing) {
+            stopRemoteAudio(existing.id);
+            state.peers.delete(existing.id);
+            renderPeersList();
+            addSystemMessage('Peer ' + existing.name + ' (' + existing.id.slice(0, 8) + ') left the room.');
+          }
+        });
+
+        if (typeof room.onPeerStream === 'function') {
+          room.onPeerStream(function (stream, context) {
+            var peerId = normalizePeerIdArg(context);
+            if (!peerId || !stream) return;
+            callAudioElement(peerId, stream);
+            state.remoteVoiceAudio.set(peerId, document.getElementById('call-audio-' + peerId));
+          });
+        }
+
+        normalized.onMessage(function (payload, context) {
+          handleIncomingPeerPayload(payload, normalizePeerIdArg(context));
+        });
+
+        if (attemptId === state.connectAttemptId && !state.demoEnabled) {
+          state.signalState = 'ready';
+          state.signalError = '';
+          updateSignalUI();
+          var originNote = isFileProtocol()
+            ? ' (Opened via file:// — same-origin tab DataChannel bridge, manual SDP via window.P2PMeshManualSDP, and Demo Mode also available.)'
+            : '';
+          addSystemMessage('Joined P2P room "' + cleanRoom + '" via ' + WEBTORRENT_TRACKERS.length + ' WebTorrent trackers' + originNote);
+        }
+      },
+      function (err) {
+        if (attemptId !== state.connectAttemptId) return;
+        var reason = (err && err.message) ? err.message : String(err || 'WebTorrent signaling failed');
+        console.error('[P2PMesh] connectToRoom failed:', reason, err);
+        state.signalState = 'error';
+        state.signalError = reason;
+        updateSignalUI();
+        addSystemMessage('WebTorrent signaling notice: ' + reason + ' (Tab DataChannel bridge, window.P2PMeshManualSDP, and Demo Mode remain usable.)');
+      }
+    );
+  }
+
+  function dispatchPayload(recipientValue, options) {
+    var text = (options && options.text) || '';
+    var media = (options && options.media) || null;
+    if (!text && !media) return;
+
+    var isDM = recipientValue !== 'public';
+    var resolvedRecipient = isDM ? resolveCanonicalPeerId(recipientValue) : '';
+    var targetPeer = isDM ? state.peers.get(resolvedRecipient) : null;
+
+    if (isDM && !targetPeer) {
+      showToast('Recipient is no longer in the room.', 'error');
+      updateRecipientDropdown();
+      return;
+    }
+
+    var payload = {
+      messageId: createMessageId(),
+      type: isDM ? 'dm' : 'public',
+      from: state.myId,
+      to: isDM ? (targetPeer.appId || null) : null,
+      targetPeerId: isDM ? targetPeer.id : null,
+      toName: isDM ? targetPeer.name : null,
+      name: state.myName,
+      text: text,
+      media: media,
+      timestamp: Date.now(),
+      status: 'pending'
+    };
+
+    var payloadBytes = calcPayloadBytes(payload);
+    addChatMessage(payload);
+
+    if (isDM) {
+      if (targetPeer.type === 'trystero') {
+        var sentOk = safeSendChat(payload, targetPeer.id);
+        if (!sentOk && Array.isArray(targetPeer.aliases)) {
+          for (var a = 0; a < targetPeer.aliases.length && !sentOk; a++) {
+            sentOk = safeSendChat(payload, targetPeer.aliases[a]);
+          }
+        }
+        if (sentOk) {
+          recordSentBytes(payloadBytes);
+          updateMessageStatus(payload.messageId, 'sent');
+        } else {
+          updateMessageStatus(payload.messageId, 'failed');
+        }
+      } else if (targetPeer.type === 'bridge') {
+        var bridgeSent = sendViaBridgeChannel(payload, targetPeer.id);
+        if (bridgeSent > 0) {
+          recordSentBytes(payloadBytes * bridgeSent);
+          updateMessageStatus(payload.messageId, 'sent');
+        } else {
+          updateMessageStatus(payload.messageId, 'failed');
+        }
+      } else if (targetPeer.type === 'manual') {
+        var manEntry = state.manualPeers.get(targetPeer.id);
+        var encodedMan = JSON.stringify(payload);
+        if (manEntry && canSendOnDataChannel(manEntry.pc, manEntry.dc, payloadBytes)) {
+          try {
+            manEntry.dc.send(encodedMan);
+            recordSentBytes(payloadBytes);
+            updateMessageStatus(payload.messageId, 'sent');
+          } catch (err) {
+            console.error('[P2PMesh] Manual DM send failed:', err);
+            updateMessageStatus(payload.messageId, 'failed');
+          }
+        } else {
+          updateMessageStatus(payload.messageId, 'failed');
+        }
+      } else if (targetPeer.type === 'simulated') {
+        recordSentBytes(payloadBytes);
+        updateMessageStatus(payload.messageId, 'sent');
+        window.setTimeout(function () {
+          if (!state.peers.has(targetPeer.id)) return;
+          var replyText = media
+            ? ('DM reply: got your ' + media.kind + ' (' + formatBytes(media.size || 0) + ').')
+            : ('DM reply: "' + text.slice(0, 32) + '"');
+          var reply = {
+            messageId: createMessageId(),
+            type: 'dm',
+            from: targetPeer.id,
+            to: state.myId,
+            targetPeerId: state.myId,
+            name: targetPeer.name,
+            text: replyText,
+            timestamp: Date.now()
+          };
+          recordReceivedBytes(calcPayloadBytes(reply));
+          addChatMessage(reply);
+        }, 550 + Math.random() * 450);
+      }
+      return;
+    }
+
+    var livePeerCount = 0;
+    var simPeers = [];
+    state.peers.forEach(function (p) {
+      if (p.type === 'trystero') livePeerCount++;
+      if (p.type === 'simulated') simPeers.push(p);
+    });
+
+    var anySent = false;
+    if (livePeerCount > 0 && safeSendChat(payload)) {
+      recordSentBytes(payloadBytes * livePeerCount);
+      anySent = true;
+    }
+
+    var dcSentCount = sendViaBridgeChannel(payload, null);
+    var encodedPublic = JSON.stringify(payload);
+    state.manualPeers.forEach(function (entry) {
+      if (entry && canSendOnDataChannel(entry.pc, entry.dc, payloadBytes)) {
+        try {
+          entry.dc.send(encodedPublic);
+          dcSentCount++;
+        } catch (err) {
+          console.error('[P2PMesh] Manual broadcast dc.send failed:', err);
+        }
+      }
+    });
+    if (dcSentCount > 0) {
+      recordSentBytes(payloadBytes * dcSentCount);
+      anySent = true;
+    }
+
+    if (simPeers.length > 0) {
+      recordSentBytes(payloadBytes * simPeers.length);
+      anySent = true;
+      if (Math.random() < 0.75) {
+        var responder = simPeers[Math.floor(Math.random() * simPeers.length)];
+        window.setTimeout(function () {
+          if (!state.peers.has(responder.id)) return;
+          var pubReplyText = media
+            ? ('Shared ' + media.kind + ' looks good!')
+            : ('Echo from ' + responder.name + ': "' + text.slice(0, 28) + '"');
+          var pubReply = {
+            messageId: createMessageId(),
+            type: 'public',
+            from: responder.id,
+            to: null,
+            targetPeerId: null,
+            name: responder.name,
+            text: pubReplyText,
+            timestamp: Date.now()
+          };
+          recordReceivedBytes(calcPayloadBytes(pubReply));
+          addChatMessage(pubReply);
+        }, 700 + Math.random() * 600);
+      }
+    }
+
+    updateMessageStatus(payload.messageId, anySent ? 'sent' : 'failed');
+  }
+
+  var SAMPLE_NAMES = [
+    'Alex', 'Sam', 'Jordan', 'Taylor', 'Casey', 'Riley', 'Morgan', 'Quinn',
+    'Avery', 'Devon', 'Skyler', 'Parker', 'Rowan', 'Charlie', 'Finley', 'Dakota',
+    'Emerson', 'Hayden', 'Remy', 'Sage', 'Phoenix', 'River', 'Kai', 'Lennox',
+    'Elliot', 'Reese', 'Marlowe', 'Toby', 'Jules'
+  ];
+
+  function addSimulatedPeer(customName) {
+    if (1 + state.peers.size >= MAX_USERS) {
+      showToast('Room already at ' + MAX_USERS + '/' + MAX_USERS + ' users.', 'warning');
+      return null;
+    }
+    var idx = state.simCounter++;
+    var baseName = customName || SAMPLE_NAMES[(idx - 1) % SAMPLE_NAMES.length] || ('SimUser-' + idx);
+    var displayName = idx > SAMPLE_NAMES.length ? (baseName + ' #' + idx) : baseName;
+    var simId = 'sim-peer-' + idx + '-' + Math.random().toString(36).substring(2, 6);
+    var peer = { id: simId, name: displayName, type: 'simulated', aliases: [simId] };
+    state.peers.set(simId, peer);
+    registerPeerAlias(simId, simId);
+    renderPeersList();
+    addSystemMessage(displayName + ' (simulated) joined the room.');
+    return peer;
+  }
+
+  function clearSimulatedPeers() {
+    var removed = 0;
+    state.peers.forEach(function (peer, id) {
+      if (peer.type === 'simulated') {
+        state.peers.delete(id);
+        removed++;
+      }
+    });
+    if (removed > 0) {
+      renderPeersList();
+      addSystemMessage('Removed ' + removed + ' simulated peer(s).');
+    }
+  }
+
+  function setDemoMode(enabled) {
+    state.demoEnabled = Boolean(enabled);
+    el.demoToggleBtn.classList.toggle('active', state.demoEnabled);
+    el.demoToggleBtn.setAttribute('aria-pressed', String(state.demoEnabled));
+    el.demoControlsPanel.classList.toggle('hidden', !state.demoEnabled);
+
+    if (state.demoEnabled) {
+      state.signalState = 'demo';
+      state.signalError = '';
+      updateSignalUI();
+      var simCount = 0;
+      state.peers.forEach(function (p) { if (p.type === 'simulated') simCount++; });
+      if (simCount === 0) {
+        addSimulatedPeer('Alex');
+        addSimulatedPeer('Sam');
+      }
+      addSystemMessage('Demo Mode ON: simulated peers added for offline testing.');
+      showToast('Demo Mode enabled', 'info');
+    } else {
+      clearSimulatedPeers();
+      addSystemMessage('Demo Mode OFF.');
+      connectToRoom(state.roomId);
+      showToast('Demo Mode disabled', 'info');
+    }
+  }
+
+  function compressImageFile(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) {
+        reject(new Error('No image selected'));
+        return;
+      }
+      if (file.type === 'image/gif' || /\.gif$/i.test(file.name || '')) {
+        var gifReader = new FileReader();
+        gifReader.onerror = function () { reject(new Error('Failed to read GIF file')); };
+        gifReader.onload = function (ev) { resolve({ kind:'image', name:file.name || 'image.gif', mimeType:'image/gif', size:file.size, dataUrl:ev.target.result }); };
+        gifReader.readAsDataURL(file);
+        return;
+      }
+      if (file.size > MAX_IMAGE_INPUT_BYTES) {
+        reject(new Error('Image exceeds ' + formatBytes(MAX_IMAGE_INPUT_BYTES) + ' raw input limit'));
+        return;
+      }
+
+      var reader = new FileReader();
+      reader.onerror = function (err) {
+        console.error('[P2PMesh] FileReader error on image:', err);
+        reject(new Error('Failed to read image file'));
+      };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function (err) {
+          console.error('[P2PMesh] Image decode error:', err);
+          reject(new Error('Invalid or corrupted image file'));
+        };
+        img.onload = function () {
+          var maxDim = 1280;
+          var width = img.naturalWidth || img.width;
+          var height = img.naturalHeight || img.height;
+          if (!width || !height) {
+            reject(new Error('Image has zero dimensions'));
+            return;
+          }
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, width);
+          canvas.height = Math.max(1, height);
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          var quality = 0.82;
+          var dataUrl = canvas.toDataURL('image/jpeg', quality);
+          while (dataUrl.length * 0.75 > MAX_IMAGE_OUTPUT_BYTES && quality > 0.25) {
+            quality -= 0.1;
+            dataUrl = canvas.toDataURL('image/jpeg', quality);
+          }
+
+          var approxBytes = Math.round(dataUrl.length * 0.75);
+          resolve({
+            kind: 'image',
+            name: (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg',
+            mimeType: 'image/jpeg',
+            size: approxBytes,
+            dataUrl: dataUrl
+          });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function readSmallFileAsDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) {
+        reject(new Error('No file selected'));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onerror = function (err) {
+        console.error('[P2PMesh] FileReader error on attachment:', err);
+        reject(new Error('Failed to read file'));
+      };
+      reader.onload = function (ev) {
+        var mime = file.type || 'application/octet-stream';
+        var isGif = mime === 'image/gif' || /\.gif$/i.test(file.name || '');
+        var kind = isGif ? 'image' : (mime.startsWith('video/') ? 'video' : (mime.startsWith('audio/') ? 'audio' : 'file'));
+        resolve({
+          kind: kind,
+          name: file.name || 'attachment',
+          mimeType: mime,
+          size: file.size,
+          dataUrl: ev.target.result
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function stopVoiceRecording(cancelSend) {
+    if (state.voiceTimer) {
+      window.clearTimeout(state.voiceTimer);
+      state.voiceTimer = null;
+    }
+    if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+      state.mediaRecorder._cancelSend = Boolean(cancelSend);
+      try {
+        state.mediaRecorder.stop();
+      } catch (err) {
+        console.warn('[P2PMesh] MediaRecorder.stop failed:', err);
+      }
+    }
+    state.isRecordingVoice = false;
+    el.voiceRecordBtn.classList.remove('recording');
+    el.voiceBtnLabel.textContent = 'Voice';
+  }
+
+  function toggleVoiceRecording() {
+    if (state.isRecordingVoice) {
+      stopVoiceRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof window.MediaRecorder === 'undefined') {
+      showToast('Voice recording is not supported in this browser.', 'error');
+      return;
+    }
+
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(
+      function (stream) {
+        state.voiceChunks = [];
+        var recorder = new window.MediaRecorder(stream);
+        recorder._cancelSend = false;
+        state.mediaRecorder = recorder;
+        state.isRecordingVoice = true;
+        el.voiceRecordBtn.classList.add('recording');
+        el.voiceBtnLabel.textContent = 'Stop';
+
+        recorder.ondataavailable = function (ev) {
+          if (ev.data && ev.data.size > 0) {
+            state.voiceChunks.push(ev.data);
+          }
+        };
+
+        recorder.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          var shouldSend = !recorder._cancelSend;
+          var chunks = state.voiceChunks.slice();
+          state.voiceChunks = [];
+          state.mediaRecorder = null;
+
+          if (!shouldSend || chunks.length === 0) return;
+
+          var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            dispatchPayload(el.recipientSelect.value, {
+              text: '',
+              media: {
+                kind: 'audio',
+                name: 'voice-note.webm',
+                mimeType: blob.type || 'audio/webm',
+                size: blob.size,
+                dataUrl: ev.target.result
+              }
+            });
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        recorder.start();
+        showToast('Recording voice note until you press Stop...', 'info');
+      },
+      function (err) {
+        console.warn('[P2PMesh] Microphone access denied/failed:', err);
+        showToast('Microphone permission denied or unavailable.', 'error');
+      }
+    );
+  }
+
+  function setSidebarOpen(open) {
+    if (open) {
+      el.peersSidebar.classList.add('open');
+      el.sidebarBackdrop.classList.remove('hidden');
+    } else {
+      el.peersSidebar.classList.remove('open');
+      el.sidebarBackdrop.classList.add('hidden');
+    }
+  }
+
+  el.toggleSidebarBtn.addEventListener('click', function () { setSidebarOpen(true); });
+  el.closeSidebarBtn.addEventListener('click', function () { setSidebarOpen(false); });
+  el.sidebarBackdrop.addEventListener('click', function () { setSidebarOpen(false); });
+
+  el.demoToggleBtn.addEventListener('click', function () {
+    setDemoMode(!state.demoEnabled);
+  });
+
+  var savedDarkMode = safeGetStorage('p2p_dark_mode') === '1';
+  document.documentElement.classList.toggle('dark', savedDarkMode);
+  el.darkModeToggle.checked = savedDarkMode;
+  function updateThemeIcon() { var dark = document.documentElement.classList.contains('dark'); el.settingsBtn.textContent = dark ? '☀' : '☾'; el.settingsBtn.title = dark ? 'Switch to light mode' : 'Switch to dark mode'; }
+  updateThemeIcon();
+  el.settingsBtn.addEventListener('click', function () { el.darkModeToggle.checked = !document.documentElement.classList.contains('dark'); document.documentElement.classList.toggle('dark', el.darkModeToggle.checked); safeSetStorage('p2p_dark_mode', el.darkModeToggle.checked ? '1' : '0'); updateThemeIcon(); });
+  el.darkModeToggle.addEventListener('change', function () { document.documentElement.classList.toggle('dark', el.darkModeToggle.checked); safeSetStorage('p2p_dark_mode', el.darkModeToggle.checked ? '1' : '0'); updateThemeIcon(); });
+  el.voiceRoomBtn.addEventListener('click', function () {
+    if (state.voiceStream) { stopTrysteroVoice(); el.voiceRoomBtn.textContent = 'Join Voice'; el.voiceRoomBtn.setAttribute('aria-pressed', 'false'); }
+    else { startTrysteroVoice(null, 'room'); el.voiceRoomBtn.textContent = 'Leave Voice'; el.voiceRoomBtn.setAttribute('aria-pressed', 'true'); }
+  });
+
+  el.retryConnectBtn.addEventListener('click', function () {
+    if (state.demoEnabled) {
+      setDemoMode(false);
+    } else {
+      connectToRoom(state.roomId);
+    }
+  });
+
+  el.simulatePeerBtn.addEventListener('click', function () {
+    addSimulatedPeer();
+  });
+
+  el.fillRoomBtn.addEventListener('click', function () {
+    var added = 0;
+    while (1 + state.peers.size < MAX_USERS) {
+      if (!addSimulatedPeer()) break;
+      added++;
+    }
+    if (added > 0) {
+      showToast('Added ' + added + ' simulated peers (' + MAX_USERS + '/' + MAX_USERS + ' capacity).', 'success');
+    }
+  });
+
+  el.clearDemoBtn.addEventListener('click', function () {
+    clearSimulatedPeers();
+  });
+
+  el.joinRoomForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nextRoom = el.roomIdInput.value.trim().slice(0, 32) || 'mesh-room-1';
+    connectToRoom(nextRoom);
+    setSidebarOpen(false);
+    showToast('Joined room "' + nextRoom + '"', 'info');
+  });
+
+  el.saveNameForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nextName = el.displayNameInput.value.trim().slice(0, 20);
+    if (!nextName) return;
+    state.myName = nextName;
+    safeSetStorage('p2p_display_name', nextName);
+    updateProfileUI();
+    renderPeersList();
+    var profileMsg = {
+      messageId: createMessageId(),
+      type: 'profile',
+      from: state.myId,
+      name: state.myName,
+      timestamp: Date.now()
+    };
+    if (safeSendChat(profileMsg)) {
+      recordSentBytes(calcPayloadBytes(profileMsg));
+    }
+    sendViaBridgeChannel(profileMsg, null);
+    showToast('Saved display name "' + nextName + '"', 'success');
+  });
+
+  el.peersList.addEventListener('click', function (e) {
+    var callBtn = e.target.closest('[data-call-peer]');
+    if (callBtn) {
+      var callPeer = resolveCanonicalPeerId(callBtn.getAttribute('data-call-peer'));
+      if (callPeer && state.peers.has(callPeer)) { var cp = state.peers.get(callPeer); startTrysteroVoice(callPeer, 'direct'); sendCallControl(callPeer, 'call-offer'); showToast('Calling ' + cp.name + '…', 'info'); }
+      return;
+    }
+    var btn = e.target.closest('[data-dm-peer]');
+    if (!btn) return;
+    var peerId = resolveCanonicalPeerId(btn.getAttribute('data-dm-peer'));
+    if (peerId && state.peers.has(peerId)) {
+      el.recipientSelect.value = peerId;
+      updateRoutingHint();
+      setSidebarOpen(false);
+      el.messageInput.focus();
+    }
+  });
+
+  el.recipientSelect.addEventListener('change', updateRoutingHint);
+
+  for (var t = 0; t < el.filterTabs.length; t++) {
+    el.filterTabs[t].addEventListener('click', function () {
+      var nextFilter = this.getAttribute('data-filter') || 'all';
+      state.filter = nextFilter;
+      for (var k = 0; k < el.filterTabs.length; k++) {
+        el.filterTabs[k].classList.toggle('active', el.filterTabs[k].getAttribute('data-filter') === nextFilter);
+      }
+      renderMessages();
+    });
+  }
+
+  el.clearChatBtn.addEventListener('click', function () {
+    state.messages = [];
+    renderMessages();
+  });
+
+  el.pickImageBtn.addEventListener('click', function () {
+    el.imageFileInput.click();
+  });
+
+  el.imageFileInput.addEventListener('change', function () {
+    var file = el.imageFileInput.files && el.imageFileInput.files[0];
+    el.imageFileInput.value = '';
+    if (!file) return;
+    compressImageFile(file).then(
+      function (mediaObj) {
+        dispatchPayload(el.recipientSelect.value, { text: '', media: mediaObj });
+      },
+      function (err) {
+        showToast(err && err.message ? err.message : 'Could not compress image', 'error');
+      }
+    );
+  });
+
+  el.voiceRecordBtn.addEventListener('click', function () {
+    toggleVoiceRecording();
+  });
+
+  el.pickFileBtn.addEventListener('click', function () {
+    el.mediaFileInput.click();
+  });
+
+  el.mediaFileInput.addEventListener('change', function () {
+    var file = el.mediaFileInput.files && el.mediaFileInput.files[0];
+    el.mediaFileInput.value = '';
+    if (!file) return;
+    readSmallFileAsDataUrl(file).then(
+      function (mediaObj) {
+        dispatchPayload(el.recipientSelect.value, { text: '', media: mediaObj });
+      },
+      function (err) {
+        showToast(err && err.message ? err.message : 'Could not attach file', 'error');
+      }
+    );
+  });
+
+  el.messageForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = el.messageInput.value.trim();
+    if (!text) return;
+    el.messageInput.value = '';
+    dispatchPayload(el.recipientSelect.value, { text: text, media: null });
+  });
+
+  el.messageInput.addEventListener('paste', function (event) {
+    var clipboard = event.clipboardData;
+    if (!clipboard) return;
+    var image = null;
+    var files = Array.prototype.slice.call(clipboard.files || []);
+    image = files.find(function (file) { return file.type && file.type.indexOf('image/') === 0; });
+    if (!image && clipboard.items) {
+      for (var ci = 0; ci < clipboard.items.length; ci++) {
+        if (clipboard.items[ci].kind === 'file' && clipboard.items[ci].type.indexOf('image/') === 0) { image = clipboard.items[ci].getAsFile(); break; }
+      }
+    }
+    if (!image) return;
+    event.preventDefault();
+    compressImageFile(image).then(function (mediaObj) {
+      dispatchPayload(el.recipientSelect.value, { text:'', media:mediaObj });
+    }).catch(function (err) { showToast(err.message || 'Could not process pasted image', 'error'); });
+  });
+
+  updateProfileUI();
+  updateTelemetryUI();
+  updateSignalUI();
+  renderPeersList();
+  renderMessages();
+  connectToRoom(state.roomId);
+})();
+</script>
+</body>
+</html>
+

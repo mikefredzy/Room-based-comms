@@ -2872,7 +2872,27 @@
       else if (msg.type === 'transfer-request') showToast('Incoming room file transfer request.', 'info');
     };
   }
-  function syncCloudParticipants(participants) { (participants || []).forEach(function(p){ if (!p || p.id === state.myId) return; if (!state.peers.has(p.id)) state.peers.set(p.id,{id:p.id,appId:p.id,name:p.name||'Participant',type:'cloud',voiceState:'none',aliases:[p.id]}); }); renderPeersList(); updateRecipientDropdown(); }
+  function syncCloudParticipants(participants) {
+    var list = Array.isArray(participants) ? participants : [];
+    var localSessionId = state.workerSession && state.workerSession.sessionToken;
+    var seen = new Set();
+    list.forEach(function (p) {
+      if (!p || !p.id || p.id === localSessionId) return;
+      seen.add(p.id);
+      var existing = state.peers.get(p.id);
+      if (existing) {
+        existing.name = p.name || existing.name || 'Participant';
+        existing.type = 'cloud';
+      } else {
+        state.peers.set(p.id, { id:p.id, appId:p.id, name:p.name || 'Participant', type:'cloud', voiceState:'none', aliases:[p.id] });
+      }
+    });
+    state.peers.forEach(function (peer, peerId) {
+      if (peer.type === 'cloud' && !seen.has(peerId)) state.peers.delete(peerId);
+    });
+    renderPeersList();
+    updateRecipientDropdown();
+  }
   function sendPublicMessageToCloudflare(payload) { if (!state.workerSocket || state.workerSocket.readyState !== WebSocket.OPEN) { updateMessageStatus(payload.messageId,'failed'); showToast('Room server is disconnected.','error'); return; } state.workerSocket.send(JSON.stringify({type:'public-message',payload:payload})); updateMessageStatus(payload.messageId,'sent'); }
   async function establishCloudSession(roomId, accessToken) { var session = await workerFetch('/api/session',{method:'POST',body:JSON.stringify({name:state.myName})}); state.workerSession=session; var joinPath = roomId === CLOUDFLARE_CONFIG.MAIN_ROOM_ID ? '/api/rooms/main/join' : '/api/rooms/join'; var joined = await workerFetch(joinPath,{method:'POST',body:JSON.stringify({roomId:roomId,accessToken:accessToken||null,sessionToken:session.sessionToken})}); state.currentRoomAccessToken=joined.accessToken||accessToken||null; state.currentRoomType=joined.roomType|| (roomId === 'main' ? 'main' : 'open'); state.roomId=roomId; state.currentRoomName=joined.roomName||roomId; openWorkerSocket(joined); return joined; }
   async function switchCloudRoom(roomId, accessToken) { try { if (state.workerSocket) state.workerSocket.close(); var joined=await establishCloudSession(roomId,accessToken); if (el.currentRoomName) el.currentRoomName.textContent=joined.roomName||roomId; connectToRoom(roomId); showToast('Joined room "'+roomId+'"','success'); } catch(err){ showToast(err.message||'Could not join room','error'); } }

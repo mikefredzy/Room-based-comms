@@ -219,7 +219,7 @@ var RoomHub = class {
         return data && data.sessionToken === body.sessionToken;
       });
       if (socket) { try { socket.close(1000, "left room"); } catch (_) {} }
-      this.broadcast({ type: "participant-left", participants: this.participants() });
+      this.broadcast({ type: "participant-left", participants: this.participants(body.sessionToken) });
       return json({ ok: true });
     }
     if (url.pathname === "/ws") {
@@ -233,11 +233,11 @@ var RoomHub = class {
       const pair = new WebSocketPair();
       const client = pair[0];
       const server = pair[1];
-      this.state.acceptWebSocket(server);
       server.serializeAttachment({
         sessionToken,
         name: member.name
       });
+      this.state.acceptWebSocket(server);
       server.send(JSON.stringify({
         type: "room-state",
         participants: this.participants()
@@ -271,14 +271,17 @@ var RoomHub = class {
     await this.state.storage.delete("session:"+a.sessionToken);
     this.broadcast({type:"participant-left",participants:this.participants()});
   }
-  participants(exclude) {
-    return this.state.getWebSockets().filter((socket) => socket !== exclude).map((socket) => {
-      const data = socket.deserializeAttachment();
-      return {
-        id: data.sessionToken,
-        name: data.name
-      };
-    });
+  participants(excludeSessionToken) {
+    const seen = new Set();
+    const result = [];
+    for (const socket of this.state.getWebSockets()) {
+      let data;
+      try { data = socket.deserializeAttachment(); } catch (_) { continue; }
+      if (!data || !data.sessionToken || data.sessionToken === excludeSessionToken || seen.has(data.sessionToken)) continue;
+      seen.add(data.sessionToken);
+      result.push({ id:data.sessionToken, name:data.name || "Participant" });
+    }
+    return result;
   }
   broadcast(message, exclude) {
     const encoded = JSON.stringify(message);

@@ -160,6 +160,15 @@ var RoomHub = class {
     this.state = state;
     this.env = env;
   }
+  async getRoom() {
+    var room = await this.state.storage.get("room");
+    if (room) return room;
+    var initialized = await this.state.storage.get("initialized");
+    if (!initialized) return null;
+    room = { initialized:true, roomId:await this.state.storage.get("roomId"), roomType:await this.state.storage.get("roomType"), accessToken:await this.state.storage.get("accessToken") };
+    await this.state.storage.put("room", room);
+    return room;
+  }
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/init" && request.method === "POST") {
@@ -177,7 +186,11 @@ var RoomHub = class {
     }
     if (url.pathname === "/join" && request.method === "POST") {
       const body = await request.json();
-      const room = await this.state.storage.get("initialized");
+      let room = await this.getRoom();
+      if (!room && body.roomId === "main" && body.roomType === "main") {
+        room = { initialized:true, roomId:"main", roomType:"main", accessToken:null };
+        await this.state.storage.put("room", room);
+      }
       if (!room) return json({ error: "Room does not exist" }, 404);
       if (room.roomType === "private" && body.accessToken !== room.accessToken) {
         return json({ error: "Invalid private room invitation" }, 403);
@@ -220,7 +233,7 @@ var RoomHub = class {
       const pair = new WebSocketPair();
       const client = pair[0];
       const server = pair[1];
-      server.accept();
+      this.state.acceptWebSocket(server);
       server.serializeAttachment({
         sessionToken,
         name: member.name
@@ -271,6 +284,24 @@ var RoomHub = class {
       });
     }
     return json({ error: "Unknown room operation" }, 404);
+  }
+  async webSocketMessage(socket, message) {
+    try {
+      var decoded = typeof message === "string" ? message : new TextDecoder().decode(message);
+      var data = JSON.parse(decoded), attachment = socket.deserializeAttachment();
+      if (data.type === "public-message" && data.payload && attachment) {
+        this.broadcast({ type:"public-message", payload:{...data.payload, from:attachment.sessionToken, senderName:attachment.name} });
+      }
+    } catch (_) {}
+  }
+  async webSocketClose(socket) { await this.handleSocketDisconnect(socket); }
+  async webSocketError(socket) { await this.handleSocketDisconnect(socket); }
+  async handleSocketDisconnect(socket) {
+    var a=socket.deserializeAttachment(); if(!a||!a.sessionToken)return;
+    var others=this.state.getWebSockets().some(s=>s!==socket&&s.deserializeAttachment()?.sessionToken===a.sessionToken);
+    if(others)return;
+    await this.state.storage.delete("session:"+a.sessionToken);
+    this.broadcast({type:"participant-left",participants:this.participants()});
   }
   participants(exclude) {
     return this.state.getWebSockets().filter((socket) => socket !== exclude).map((socket) => {

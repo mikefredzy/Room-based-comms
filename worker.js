@@ -55,6 +55,7 @@ var worker_default = {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            roomId: "main",
             sessionToken,
             name: body.name || "Participant",
             roomType: "main"
@@ -119,10 +120,20 @@ var worker_default = {
         }
         const id = decodeURIComponent(url.pathname.slice(4));
         if (!id) return json({ error: "Room ID required" }, 400);
-        return roomStub(env, id).fetch(request);
+        const wsUrl = new URL(request.url);
+        wsUrl.pathname = "/ws";
+        return roomStub(env, id).fetch(new Request(wsUrl, request));
       }
       if (url.pathname === "/api/rooms/leave" && request.method === "POST") {
-        return json({ ok: true });
+        const body = await request.json().catch(() => ({}));
+        if (!body.roomId || !body.sessionToken) return json({ error: "Room ID and session required" }, 400);
+        const stub = roomStub(env, body.roomId);
+        const result = await stub.fetch("https://room.internal/leave", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionToken: body.sessionToken })
+        });
+        return json(await result.json(), result.status);
       }
       if (url.pathname === "/api/messages/send" && request.method === "POST") {
         return json({ error: "Send messages through the room WebSocket" }, 400);
@@ -185,6 +196,18 @@ var RoomHub = class {
         roomType: room.roomType,
         accessToken: body.accessToken || null
       });
+    }
+    if (url.pathname === "/leave" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!body.sessionToken) return json({ error: "Session required" }, 401);
+      await this.state.storage.delete("session:" + body.sessionToken);
+      const socket = this.state.getWebSockets().find((s) => {
+        const data = s.deserializeAttachment();
+        return data && data.sessionToken === body.sessionToken;
+      });
+      if (socket) { try { socket.close(1000, "left room"); } catch (_) {} }
+      this.broadcast({ type: "participant-left", participants: this.participants() });
+      return json({ ok: true });
     }
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") {

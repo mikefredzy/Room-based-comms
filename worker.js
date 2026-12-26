@@ -246,38 +246,6 @@ var RoomHub = class {
         type: "participant-joined",
         participants: this.participants()
       }, server);
-      server.addEventListener("message", async (event) => {
-        try {
-          const message = JSON.parse(event.data);
-          const attachment = server.deserializeAttachment();
-          if (!attachment) return;
-          if (message.type === "public-message") {
-            if (!message.payload || typeof message.payload !== "object") return;
-            const payload = {
-              ...message.payload,
-              from: attachment.sessionToken,
-              senderName: attachment.name
-            };
-            this.broadcast({
-              type: "public-message",
-              payload
-            });
-          }
-        } catch (_) {
-          server.send(JSON.stringify({
-            type: "error",
-            error: "Invalid message"
-          }));
-        }
-      });
-      const close = /* @__PURE__ */ __name(() => {
-        this.broadcast({
-          type: "participant-left",
-          participants: this.participants(server)
-        }, server);
-      }, "close");
-      server.addEventListener("close", close);
-      server.addEventListener("error", close);
       return new Response(null, {
         status: 101,
         webSocket: client

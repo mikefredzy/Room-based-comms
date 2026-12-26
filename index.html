@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>P2P Mesh Chat</title>
+  <link rel="icon" href="./Site%20icon.ico" type="image/x-icon">
+  <title>Room-Based Comms</title>
   <!-- Pure self-contained responsive CSS with system font stack (zero external CSS or module import freezes) -->
   <style>
     /* =========================================================================
@@ -139,9 +140,10 @@
     .dark .top-header,.dark .filter-bar,.dark .peers-sidebar,.dark .sidebar-header,.dark .profile-forms,.dark .telemetry-strip,.dark .chat-main,.dark .composer,.dark .modal,.dark .settings-popover { background:#111; color:#eee; border-color:#444; }
     .dark button,.dark input,.dark select,.dark textarea { background:#222; color:#eee; border-color:#555; }
     .dark .peer-card.remote:hover,.dark .peer-card.self,.dark .filter-tabs,.dark .filter-tab.active,.dark .system-pill,.dark .file-card { background:#2b2b2b; color:#eee; border-color:#555; }
-    .dark .msg-bubble,.dark .msg-row.mine .msg-bubble { background:#333; color:#fff; border-color:#666; }
-    .dark .demo-btn,.dark .call-btn,.dark .btn-primary-sm { background:#eee; color:#111; }
-    .demo-panel { display:none !important; }
+    .dark .msg-bubble,
+    .dark .msg-row.mine .msg-bubble,
+    .dark .msg-bubble.dm.other { background:#333; color:#fff; border-color:#666; }
+    .dark .voice-room-btn,.dark .call-btn,.dark .btn-primary-sm { background:#eee; color:#111; }
 
     /* =========================================================================
        2. App Shell & Header
@@ -330,27 +332,7 @@
       border-color: var(--border-light);
     }
 
-    .capacity-pill {
-      background: var(--status-ok-bg);
-      color: var(--status-ok-text);
-      border-color: var(--status-ok-border);
-    }
-
-    .capacity-pill .status-dot {
-      background: var(--status-ok-dot);
-    }
-
-    .capacity-pill.full {
-      background: var(--status-warn-bg);
-      color: var(--status-warn-text);
-      border-color: var(--status-warn-border);
-    }
-
-    .capacity-pill.full .status-dot {
-      background: var(--status-warn-dot);
-    }
-
-    .demo-btn {
+    .voice-room-btn {
       padding: 6px 10px;
       border-radius: var(--radius-md);
       background: var(--accent-indigo);
@@ -365,14 +347,24 @@
       transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .demo-btn:hover {
+    .voice-room-btn:hover {
       background: var(--accent-indigo-hover);
     }
 
-    .demo-btn.active {
+    .voice-room-btn.active {
       background: var(--accent-indigo-active);
       box-shadow: 0 0 0 3px var(--accent-indigo-border);
     }
+    .filter-voice-controls,.voice-controls,.peer-actions,.incoming-call-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .voice-controls { padding:5px 0; border-top:3px solid transparent; border-bottom:3px solid transparent; }
+    .voice-controls.voice-mode-direct { border-color:#EAB308; }
+    .voice-controls.voice-mode-room { border-color:#3B82F6; }
+    .filter-voice-controls { justify-content:center; flex:1 1 auto; min-width:0; }
+    .voice-image-btn,.incoming-call-image-btn { padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important; display:inline-flex; align-items:center; justify-content:center; line-height:0; }
+    .voice-image-btn img,.incoming-call-image-btn img { display:block; object-fit:contain; pointer-events:none; }
+    .voice-wide-image-btn img { height:34px; width:auto; max-width:140px; }
+    .voice-icon-image-btn img { width:34px; height:34px; }
+    .peer-call-image-btn img,.incoming-call-image-btn img { height:25px; width:auto; max-width:85px; }
 
     /* =========================================================================
        3. Main Workspace, Sidebar Drawer & Chat Area
@@ -496,84 +488,6 @@
 
     .btn-secondary-sm:hover {
       background: var(--border-strong);
-    }
-
-    .demo-panel {
-      padding: 12px;
-      border-bottom: 1px solid var(--accent-indigo-border);
-      background: rgba(238, 242, 255, 0.55);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .demo-panel-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-    }
-
-    .demo-panel-title {
-      font-weight: 700;
-      color: var(--accent-indigo-text);
-    }
-
-    .demo-panel-note {
-      font-size: 10px;
-      color: var(--accent-indigo);
-    }
-
-    .sim-add-btn {
-      width: 100%;
-      padding: 8px 12px;
-      border-radius: var(--radius-md);
-      background: var(--accent-indigo);
-      color: #ffffff;
-      border: none;
-      font-size: 12px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background-color 0.15s ease;
-    }
-
-    .sim-add-btn:hover:not(:disabled) {
-      background: var(--accent-indigo-hover);
-    }
-
-    .demo-panel-actions {
-      display: flex;
-      gap: 6px;
-    }
-
-    .sim-sub-btn {
-      flex: 1;
-      padding: 6px 8px;
-      border-radius: var(--radius-md);
-      background: var(--bg-surface);
-      color: var(--accent-indigo-text);
-      border: 1px solid var(--accent-indigo-border);
-      font-size: 11px;
-      font-weight: 600;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .sim-sub-btn:hover {
-      background: var(--accent-indigo-soft);
-    }
-
-    .sim-sub-btn.danger {
-      color: var(--text-secondary);
-      border-color: var(--border-light);
-    }
-
-    .sim-sub-btn.danger:hover {
-      background: var(--status-err-bg);
-      color: var(--status-err-text);
-      border-color: var(--status-err-border);
     }
 
     .telemetry-strip {
@@ -1187,7 +1101,7 @@
         </button>
         <div class="brand-badge">P2P</div>
         <div class="brand-meta">
-          <h1 class="brand-title truncate">Mesh Chat</h1>
+          <h1 class="brand-title truncate">Room-Based Comms</h1>
           <p class="brand-subtitle truncate">
             You: <strong id="myNameDisplay"></strong>
             <span class="room-inline"> • Room: <span id="currentRoomDisplay" class="mono"></span></span>
@@ -1212,19 +1126,7 @@
           <span id="bwRecvText">↓ 0 B</span>
         </div>
 
-        <div id="capacityBadge" class="pill capacity-pill hidden">
-          <span id="capacityDot" class="status-dot"></span>
-          <span id="capacityText">1 / 30 users</span>
-        </div>
-
-        <button id="demoToggleBtn" type="button" class="demo-btn hidden" aria-pressed="false">
-          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-          </svg>
-          <span>Demo Mode</span>
-        </button>
         <button id="settingsBtn" type="button" class="icon-btn" title="Toggle dark mode" aria-expanded="false">☾</button>
-        <button id="voiceRoomBtn" type="button" class="demo-btn" aria-pressed="false">Join Voice</button>
         <div id="settingsPopover" class="settings-popover hidden"><label><input id="darkModeToggle" type="checkbox"> Dark Mode</label></div>
       </div>
     </header>
@@ -1238,7 +1140,7 @@
         <div class="sidebar-header">
           <div>
             <h2 class="sidebar-heading">Room &amp; Peers</h2>
-            <p class="sidebar-sub">Auto-P2P • Max 30 users</p>
+            <p class="sidebar-sub">Auto-P2P</p>
           </div>
           <button id="closeSidebarBtn" type="button" class="icon-btn mobile-only" aria-label="Close sidebar">
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1248,13 +1150,27 @@
         </div>
 
         <div class="profile-forms">
-          <form id="joinRoomForm">
-            <label for="roomIdInput" class="field-label">Room ID (Auto-Joins)</label>
-            <div class="input-row">
-              <input id="roomIdInput" type="text" maxlength="32" class="text-input mono" placeholder="mesh-room-1">
-              <button id="joinRoomBtn" type="submit" class="btn-primary-sm">Join</button>
+          <div id="roomControls">
+            <div class="room-section">
+              <label class="field-label">Current Room</label>
+              <div id="currentRoomName">Main Room</div>
+              <button id="mainRoomBtn" type="button" class="btn-secondary-sm">Return to Main Room</button>
             </div>
-          </form>
+            <form id="joinRoomForm">
+              <label for="roomIdInput" class="field-label">Join a Room</label>
+              <div class="input-row">
+                <input id="roomIdInput" type="text" maxlength="64" class="text-input mono" placeholder="Enter room ID">
+                <button type="submit" class="btn-primary-sm">Join</button>
+              </div>
+            </form>
+            <button id="createOpenRoomBtn" type="button" class="btn-secondary-sm">Create Open Room</button>
+            <button id="createPrivateRoomBtn" type="button" class="btn-secondary-sm">Create Private Room</button>
+            <div id="privateRoomInvite" class="hidden">
+              <label class="field-label">Private Room Invitation</label>
+              <input id="privateRoomToken" class="text-input mono" readonly>
+              <button id="copyPrivateInviteBtn" type="button" class="btn-secondary-sm">Copy Invitation</button>
+            </div>
+          </div>
 
           <form id="saveNameForm">
             <label for="displayNameInput" class="field-label">Your Display Name</label>
@@ -1263,24 +1179,6 @@
               <button id="saveNameBtn" type="submit" class="btn-secondary-sm">Save</button>
             </div>
           </form>
-        </div>
-
-        <!-- Demo Mode Controls -->
-        <div id="demoControlsPanel" class="demo-panel hidden">
-          <div class="demo-panel-top">
-            <span class="demo-panel-title">Demo Simulation Active</span>
-            <span class="demo-panel-note">Works Offline</span>
-          </div>
-          <button id="simulatePeerBtn" type="button" class="sim-add-btn">
-            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
-            </svg>
-            <span>+ Simulate Peer</span>
-          </button>
-          <div class="demo-panel-actions">
-            <button id="fillRoomBtn" type="button" class="sim-sub-btn">Fill to 30</button>
-            <button id="clearDemoBtn" type="button" class="sim-sub-btn danger">Clear Sim</button>
-          </div>
         </div>
 
         <div class="telemetry-strip">
@@ -1298,6 +1196,16 @@
             <button type="button" data-filter="all" class="filter-tab active">All</button>
             <button type="button" data-filter="public" class="filter-tab">Public</button>
             <button type="button" data-filter="dm" class="filter-tab">Direct (DM)</button>
+          </div>
+
+          <div class="filter-voice-controls">
+            <button id="voiceRoomBtn" type="button" class="voice-room-btn voice-image-btn voice-wide-image-btn" aria-pressed="false" aria-label="Join Voice" title="Join Voice"></button>
+            <div id="voiceControls" class="voice-controls hidden">
+              <button id="voiceEndBtn" type="button" class="call-btn voice-image-btn voice-wide-image-btn" aria-label="Leave Voice" title="Leave Voice"></button>
+              <button id="voiceMuteBtn" type="button" class="call-btn voice-image-btn voice-icon-image-btn" aria-label="Mute microphone" title="Mute microphone"></button>
+              <button id="voiceIncomingBtn" type="button" class="call-btn voice-image-btn voice-icon-image-btn" aria-label="Mute incoming audio" title="Mute incoming audio"></button>
+              <button id="voiceSpeakerBtn" type="button" class="call-btn voice-image-btn voice-icon-image-btn hidden" aria-label="Enable speaker mode" title="Enable speaker mode"></button>
+            </div>
           </div>
 
           <button id="clearChatBtn" type="button" class="clear-log-btn">Clear Log</button>
@@ -1318,21 +1226,14 @@
             </div>
 
             <div class="media-toolbar">
-              <input id="imageFileInput" type="file" accept="image/*" class="hidden">
-              <button id="pickImageBtn" type="button" class="media-btn" title="Compress & send image (target <= 380 KB)">
-                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                </svg>
-                <span>Photo</span>
-              </button>
-
+              
               <button id="voiceRecordBtn" type="button" class="media-btn" title="Record voice note until stopped">
                 <span id="voiceDot" class="voice-dot"></span>
                 <span id="voiceBtnLabel">Voice</span>
               </button>
 
-              <input id="mediaFileInput" type="file" accept="video/*,.gif,image/gif,.pdf,.txt,.zip,.json,.mp3,.ogg,.wav" class="hidden">
-              <button id="pickFileBtn" type="button" class="media-btn" title="Send video or file">
+              <input id="mediaFileInput" type="file" class="hidden">
+              <button id="pickFileBtn" type="button" class="media-btn" title="Send any file, image, or video">
                 <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
                 </svg>
@@ -1358,13 +1259,13 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- =========================================================================
-       Complete Synchronous & Async Script: UI, Demo Mode, Routing, Media & P2P
+       Complete Synchronous & Async Script: UI, Routing, Media & P2P
        ========================================================================= -->
   <script>
 (function () {
   'use strict';
+  var CLOUDFLARE_CONFIG = { API_BASE: 'https://YOUR-WORKER-DOMAIN', MAIN_ROOM_ID: 'main' };
 
-  var MAX_USERS = Infinity;
   var MAX_IMAGE_INPUT_BYTES = 15 * 1024 * 1024;
   var MAX_IMAGE_OUTPUT_BYTES = 380 * 1024;
   var IMPORT_TIMEOUT_MS = 8000;
@@ -1431,9 +1332,7 @@
     seenMessageIds: new Set(),
     messages: [],
     filter: 'all',
-    demoEnabled: false,
     remoteVoiceAudio: new Map(),
-    simCounter: 1,
     bytesSent: 0,
     bytesReceived: 0,
     signalState: 'connecting',
@@ -1451,11 +1350,25 @@
     callSessions: new Map(),
     voiceStream: null,
     voiceMode: null,
+    outgoingVoicePeers: new Set(),
+    outgoingVoicePending: new Map(),
+    voiceAudioContext: null,
+    remoteVoiceAudioNodes: new Map(),
+    voiceMembershipGeneration: new Map(),
+    pendingRemoteVoice: new Map(),
+    voiceSession: { mode:null, peerId:null, localStream:null, micMuted:false, incomingMuted:false, speakerMode:false, activePeers:new Set() },
+    incomingCalls: new Map(),
+    pendingCalls: new Set(),
+    voiceStarting: false,
     pendingManualOffer: null,
     mediaRecorder: null,
     voiceChunks: [],
     voiceTimer: null,
     isRecordingVoice: false
+    ,workerSession: null, workerSocket: null, workerConnected: false
+    ,currentRoomType: 'main', currentRoomAccessToken: null
+    ,roomVoiceActive: false, roomVoiceConnection: null, roomVoiceAudio: new Map()
+    ,activeFileTransfers: new Map()
   };
 
   var el = {
@@ -1473,20 +1386,26 @@
     bwRecvText: document.getElementById('bwRecvText'),
     sidebarSent: document.getElementById('sidebarSent'),
     sidebarRecv: document.getElementById('sidebarRecv'),
-    capacityBadge: document.getElementById('capacityBadge'),
     capacityDot: document.getElementById('capacityDot'),
     capacityText: document.getElementById('capacityText'),
-    demoToggleBtn: document.getElementById('demoToggleBtn'),
     settingsBtn: document.getElementById('settingsBtn'),
     settingsPopover: document.getElementById('settingsPopover'),
     darkModeToggle: document.getElementById('darkModeToggle'),
     voiceRoomBtn: document.getElementById('voiceRoomBtn'),
-    demoControlsPanel: document.getElementById('demoControlsPanel'),
-    simulatePeerBtn: document.getElementById('simulatePeerBtn'),
-    fillRoomBtn: document.getElementById('fillRoomBtn'),
-    clearDemoBtn: document.getElementById('clearDemoBtn'),
+    voiceControls: document.getElementById('voiceControls'),
+    voiceEndBtn: document.getElementById('voiceEndBtn'),
+    voiceMuteBtn: document.getElementById('voiceMuteBtn'),
+    voiceIncomingBtn: document.getElementById('voiceIncomingBtn'),
+    voiceSpeakerBtn: document.getElementById('voiceSpeakerBtn'),
     joinRoomForm: document.getElementById('joinRoomForm'),
     roomIdInput: document.getElementById('roomIdInput'),
+    currentRoomName: document.getElementById('currentRoomName'),
+    mainRoomBtn: document.getElementById('mainRoomBtn'),
+    createOpenRoomBtn: document.getElementById('createOpenRoomBtn'),
+    createPrivateRoomBtn: document.getElementById('createPrivateRoomBtn'),
+    privateRoomInvite: document.getElementById('privateRoomInvite'),
+    privateRoomToken: document.getElementById('privateRoomToken'),
+    copyPrivateInviteBtn: document.getElementById('copyPrivateInviteBtn'),
     saveNameForm: document.getElementById('saveNameForm'),
     displayNameInput: document.getElementById('displayNameInput'),
     peersList: document.getElementById('peersList'),
@@ -1495,8 +1414,6 @@
     chatMessages: document.getElementById('chatMessages'),
     recipientSelect: document.getElementById('recipientSelect'),
     routingHint: document.getElementById('routingHint'),
-    imageFileInput: document.getElementById('imageFileInput'),
-    pickImageBtn: document.getElementById('pickImageBtn'),
     voiceRecordBtn: document.getElementById('voiceRecordBtn'),
     voiceDot: document.getElementById('voiceDot'),
     voiceBtnLabel: document.getElementById('voiceBtnLabel'),
@@ -1568,6 +1485,17 @@
       }, 300);
     }, 3200);
   }
+
+  function getAssetPath(fileName) { return './' + encodeURIComponent(fileName); }
+  function getThemeAssetPath(baseName) { return getAssetPath(baseName + ' (' + (document.documentElement.classList.contains('dark') ? 'Dark mode' : 'Light mode') + ').png'); }
+  function setButtonImage(button, baseName, label, themed) {
+    if (!button) return;
+    var image = button.querySelector('img');
+    if (!image) { button.textContent = ''; image = document.createElement('img'); image.alt = ''; image.draggable = false; button.appendChild(image); }
+    image.src = themed ? getThemeAssetPath(baseName) : getAssetPath(baseName + '.png');
+    button.setAttribute('aria-label', label); button.title = label;
+  }
+  function isPhoneOrTablet() { var ua=navigator.userAgent||''; return /Android|iPhone|iPod|Mobile|Tablet|Silk|iPad/i.test(ua) || (navigator.maxTouchPoints>1 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
 
   function normalizePeerIdArg(rawPeer) {
     if (typeof rawPeer === 'string') return rawPeer.trim();
@@ -1671,26 +1599,11 @@
       el.signalStatusText.textContent = isFileProtocol() ? 'file:// connecting...' : 'Auto-connecting...';
     } else if (state.signalState === 'ready') {
       el.signalStatusText.textContent = isFileProtocol() ? 'file:// + WebTorrent Ready' : 'WebTorrent Ready';
-    } else if (state.signalState === 'demo') {
-      el.signalStatusText.textContent = 'Demo Mode';
     } else if (state.signalState === 'error') {
       el.signalStatusText.textContent = state.signalError || 'Connection error';
       el.signalStatusBadge.title = state.signalError || 'Connection error';
       el.retryConnectBtn.classList.remove('hidden');
     }
-  }
-
-  function updateCapacityUI() {
-    el.capacityBadge.classList.add('hidden');
-    return;
-    var total = 1 + state.peers.size;
-    el.capacityText.textContent = total + ' / ' + MAX_USERS + ' users';
-    if (total >= MAX_USERS) {
-      el.capacityBadge.classList.add('full');
-    } else {
-      el.capacityBadge.classList.remove('full');
-    }
-    el.simulatePeerBtn.disabled = total >= MAX_USERS;
   }
 
   function updateRoutingHint() {
@@ -1751,16 +1664,23 @@
       html += '      <p class="peer-name truncate">' + escapeHtml(peer.name) + '</p>';
       html += '      <p class="peer-sub">';
       html += '        <span class="peer-kind-badge ' + escapeHtml(peer.type) + '">' + kindLabel + '</span>';
-      html += '        <span class="mono">' + escapeHtml(peer.id.slice(0, 8)) + '</span>';
+      var voiceTag = peer.voiceState === 'direct' ? 'In Call' : (peer.voiceState === 'room' ? 'In Voice' : 'Not in Voice');
+      html += '        <span class="mono">' + escapeHtml(peer.id.slice(0, 8)) + '</span><span class="peer-kind-badge">' + voiceTag + '</span>';
       html += '      </p>';
       html += '    </div>';
       html += '  </div>';
-      html += '  <div><button type="button" class="dm-btn" data-dm-peer="' + escapeHtml(peer.id) + '">DM</button> <button type="button" class="call-btn" data-call-peer="' + escapeHtml(peer.id) + '">Call</button></div>';
+      var safePeerId = escapeHtml(peer.id), safePeerName = escapeHtml(peer.name);
+      html += '  <div class="peer-actions"><button type="button" class="dm-btn" data-dm-peer="' + safePeerId + '">DM</button>';
+      if (state.incomingCalls.has(peer.id)) {
+        html += '<span class="incoming-call-actions"><button type="button" class="incoming-call-image-btn" data-call-peer="' + safePeerId + '" data-call-action="accept"><img src="' + getAssetPath('Accept Call.png') + '" alt=""></button><button type="button" class="incoming-call-image-btn" data-call-peer="' + safePeerId + '" data-call-action="decline"><img src="' + getAssetPath('Decline Call.png') + '" alt=""></button></span>';
+      } else {
+        html += '<button type="button" class="call-btn voice-image-btn peer-call-image-btn ' + (state.voiceSession.mode || state.voiceStarting ? 'hidden' : '') + '" data-call-peer="' + safePeerId + '" data-call-action="call"><img src="' + getThemeAssetPath('Call') + '" alt=""></button>';
+      }
+      html += '</div>';
       html += '</div>';
     });
 
     el.peersList.innerHTML = html;
-    updateCapacityUI();
     updateRecipientDropdown();
   }
 
@@ -1818,7 +1738,7 @@
         if (m.kind === 'image') {
           html += '<div class="media-block">';
           html += '  <img src="' + safeUrl + '" alt="' + safeName + '" class="media-img">';
-          html += '  <p class="media-caption">Compressed photo • ' + safeSize + '</p>';
+          html += '  <p class="media-caption">' + (m.mimeType === 'image/gif' ? 'Animated GIF' : 'Compressed photo') + ' • ' + safeSize + '</p>';
           html += '</div>';
         } else if (m.kind === 'audio') {
           html += '<div class="media-block">';
@@ -1934,7 +1854,7 @@
     recordReceivedBytes(calcPayloadBytes(payload));
 
     var existing = state.peers.get(senderId);
-    if (!existing && state.peers.size < MAX_USERS - 1) {
+    if (!existing) {
       state.peers.set(senderId, {
         id: senderId,
         appId: rawSenderId,
@@ -1992,10 +1912,12 @@
     });
   }
 
+  function applySpeakerGain(peerId, audio) { var C=window.AudioContext||window.webkitAudioContext; if(!C)return false; try { if(!state.voiceAudioContext)state.voiceAudioContext=new C(); var n=state.remoteVoiceAudioNodes.get(peerId); if(!n||n.audio!==audio){var s=state.voiceAudioContext.createMediaElementSource(audio),g=state.voiceAudioContext.createGain();s.connect(g);g.connect(state.voiceAudioContext.destination);n={audio:audio,gain:g};state.remoteVoiceAudioNodes.set(peerId,n);} n.gain.gain.value=2; state.voiceAudioContext.resume().catch(function(){}); return true;}catch(e){return false;} }
   function callAudioElement(peerId, stream) {
     var audio = document.getElementById('call-audio-' + peerId);
     if (!audio) { audio = document.createElement('audio'); audio.id = 'call-audio-' + peerId; audio.autoplay = true; audio.playsInline = true; audio.hidden = true; document.body.appendChild(audio); }
     audio.srcObject = stream;
+    audio.muted = state.voiceSession.incomingMuted;
     audio.play().catch(function () {});
   }
 
@@ -2005,29 +1927,128 @@
     safeSendChat(Object.assign({ messageId:createMessageId(), type:'call-control', callType:'direct', action:action, from:state.myId, to:peer.appId || null, targetPeerId:peer.id, name:state.myName, timestamp:Date.now() }, data || {}), peer.id);
   }
 
+  function addTargetedVoicePeer(rawPeerId) {
+    var peerId = resolveCanonicalPeerId(rawPeerId);
+    if (!peerId || peerId === state.myId || !state.voiceStream || !state.trysteroRoom || state.voiceMode !== 'room') return Promise.resolve(false);
+    if (state.outgoingVoicePeers.has(peerId)) return Promise.resolve(true);
+    if (state.outgoingVoicePending.has(peerId)) return state.outgoingVoicePending.get(peerId);
+    var streamAtStart = state.voiceStream;
+    var generation = (state.voiceMembershipGeneration.get(peerId) || 0) + 1;
+    state.voiceMembershipGeneration.set(peerId, generation);
+    var pending = state.trysteroRoom.addStream(streamAtStart, { target:peerId, metadata:{type:'voice-call', callType:'room'} }).then(function () {
+      if (state.outgoingVoicePending.get(peerId) === pending) state.outgoingVoicePending.delete(peerId);
+      if (state.voiceMembershipGeneration.get(peerId) !== generation || !state.voiceSession.activePeers.has(peerId) || state.voiceMode !== 'room' || state.voiceStream !== streamAtStart) {
+        try { state.trysteroRoom.removeStream(streamAtStart, {target:peerId}); } catch (err) { console.warn('[P2PMesh] late targeted removal failed:', err); }
+        return false;
+      }
+      state.outgoingVoicePeers.add(peerId);
+      return true;
+    }).catch(function (err) { if (state.outgoingVoicePending.get(peerId) === pending) state.outgoingVoicePending.delete(peerId); throw err; });
+    state.outgoingVoicePending.set(peerId, pending);
+    return pending;
+  }
+
+  function removeTargetedVoicePeer(rawPeerId) {
+    var peerId = resolveCanonicalPeerId(rawPeerId); if (!peerId) return;
+    state.voiceSession.activePeers.delete(peerId);
+    state.voiceMembershipGeneration.set(peerId, (state.voiceMembershipGeneration.get(peerId) || 0) + 1);
+    if (state.outgoingVoicePeers.has(peerId) && state.voiceStream && state.trysteroRoom && typeof state.trysteroRoom.removeStream === 'function') { try { state.trysteroRoom.removeStream(state.voiceStream, {target:peerId}); } catch (err) { console.warn('[P2PMesh] targeted voice removal failed:', err); } }
+    state.outgoingVoicePeers.delete(peerId); state.outgoingVoicePending.delete(peerId); stopRemoteAudio(peerId);
+    if (state.peers.has(peerId)) state.peers.get(peerId).voiceState = 'none';
+  }
+
   function startTrysteroVoice(targetPeerId, mode) {
-    if (!state.trysteroRoom || typeof state.trysteroRoom.addStream !== 'function') { showToast('Voice is not ready yet.', 'error'); return; }
-    if (state.voiceStream) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Microphone access is unavailable.', 'error'); return; }
-    navigator.mediaDevices.getUserMedia({ audio:true, video:false }).then(function (stream) {
+    if (state.voiceStarting || state.voiceSession.mode) return Promise.resolve(false);
+    if (!state.trysteroRoom || typeof state.trysteroRoom.addStream !== 'function') { showToast('Voice is not ready yet.', 'error'); return Promise.resolve(false); }
+    if (state.voiceStream) return Promise.resolve(false);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Microphone access is unavailable.', 'error'); return Promise.resolve(false); }
+    state.voiceStarting = true;
+    return navigator.mediaDevices.getUserMedia({ audio:true, video:false }).then(function (stream) {
       state.voiceStream = stream;
       state.voiceMode = mode || 'room';
+      state.voiceSession.peerId = targetPeerId || null;
+      state.voiceSession.localStream = stream;
+      if (targetPeerId) state.voiceSession.activePeers.add(targetPeerId);
+      if (targetPeerId && state.peers.has(targetPeerId)) state.peers.get(targetPeerId).voiceState = 'direct';
       var options = { metadata:{ type:'voice-call', callType:state.voiceMode } };
       if (targetPeerId) options.target = targetPeerId;
-      return state.trysteroRoom.addStream(stream, options);
-    }).then(function () { showToast(state.voiceMode === 'direct' ? 'Voice call connected.' : 'Joined voice room.', 'success'); })
-      .catch(function (err) { showToast('Could not start voice: ' + (err.message || err), 'error'); });
+      if (state.voiceMode === 'room') return Promise.all(Array.from(state.voiceSession.activePeers).map(function (peerId) { return addTargetedVoicePeer(peerId); })).then(function () { state.voiceSession.mode = 'room'; safeSendChat({messageId:createMessageId(), type:'call-control', action:'voice-join', callType:'room', from:state.myId, timestamp:Date.now()}); return true; });
+      return state.trysteroRoom.addStream(stream, options).then(function () {
+        state.outgoingVoicePeers.add(targetPeerId);
+        state.voiceSession.mode = 'direct';
+        state.voiceSession.activePeers.add(targetPeerId);
+        var pendingStream = state.pendingRemoteVoice.get(targetPeerId);
+        if (pendingStream) {
+          state.pendingRemoteVoice.delete(targetPeerId);
+          callAudioElement(targetPeerId, pendingStream);
+          state.remoteVoiceAudio.set(targetPeerId, document.getElementById('call-audio-' + targetPeerId));
+        }
+        sendCallControl(targetPeerId, 'voice-join', {callType:'direct', targetPeerId:targetPeerId});
+        return true;
+      });
+    }).then(function () {
+      state.voiceStarting = false;
+      updateVoiceUI();
+      showToast(state.voiceMode === 'direct' ? 'Voice call connected.' : 'Joined voice room.', 'success');
+      return true;
+    })
+      .catch(function (err) { if (state.voiceStream) state.voiceStream.getTracks().forEach(function (track) { track.stop(); }); state.voiceStream = null; state.voiceMode = null; state.voiceSession.mode = null; state.voiceSession.localStream = null; state.voiceSession.peerId = null; state.voiceStarting = false; updateVoiceUI(); showToast('Could not start voice: ' + (err.message || err), 'error'); return false; });
   }
 
   function stopTrysteroVoice() {
-    if (!state.voiceStream) return;
-    safeSendChat({ messageId:createMessageId(), type:'call-control', callType:state.voiceMode || 'room', action:'voice-leave', from:state.myId, name:state.myName, timestamp:Date.now() });
+    if (!state.voiceStream && !state.voiceSession.mode) { clearPendingVoiceAudio(); updateVoiceUI(); return; }
+    if (state.voiceMode === 'direct' && state.voiceSession.peerId) sendCallControl(state.voiceSession.peerId, 'voice-leave', {callType:'direct', targetPeerId:state.voiceSession.peerId});
+    else safeSendChat({ messageId:createMessageId(), type:'call-control', callType:'room', action:'voice-leave', from:state.myId, name:state.myName, timestamp:Date.now() });
     if (state.trysteroRoom && typeof state.trysteroRoom.removeStream === 'function') {
-      try { state.trysteroRoom.removeStream(state.voiceStream); } catch (err) { console.warn('[P2PMesh] removeStream failed:', err); }
+      try {
+        state.outgoingVoicePeers.forEach(function (peerId) { state.trysteroRoom.removeStream(state.voiceStream, { target: peerId }); });
+      } catch (err) { console.warn('[P2PMesh] removeStream failed:', err); }
     }
-    state.voiceStream.getTracks().forEach(function (track) { track.stop(); });
+    if (state.voiceStream) state.voiceStream.getTracks().forEach(function (track) { track.stop(); });
+    clearPendingVoiceAudio();
+    state.pendingRemoteVoice.forEach(function (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); });
+    state.pendingRemoteVoice.clear();
     state.voiceStream = null;
     state.voiceMode = null;
+    state.outgoingVoicePeers.clear();
+    state.outgoingVoicePending.clear();
+    state.voiceStarting = false;
+    var endedPeerId = state.voiceSession.peerId;
+    if (endedPeerId && state.peers.has(endedPeerId)) state.peers.get(endedPeerId).voiceState = 'none';
+    state.voiceSession.mode = null; state.voiceSession.peerId = null; state.voiceSession.localStream = null; state.voiceSession.activePeers.clear();
+    updateVoiceUI();
+  }
+
+  function updateVoiceUI() {
+    var active = Boolean(state.voiceSession.mode);
+    el.voiceControls.classList.toggle('voice-mode-direct', state.voiceSession.mode === 'direct');
+    el.voiceControls.classList.toggle('voice-mode-room', state.voiceSession.mode === 'room');
+    el.voiceControls.classList.toggle('hidden', !active);
+    el.voiceRoomBtn.classList.toggle('hidden', active);
+    setButtonImage(el.voiceRoomBtn, 'Join Voice', 'Join Voice', true);
+    setButtonImage(el.voiceEndBtn, 'Leave Voice', state.voiceSession.mode === 'direct' ? 'End Call' : 'Leave Voice', true);
+    setButtonImage(el.voiceMuteBtn, state.voiceSession.micMuted ? 'Mic-off' : 'Mic-on', state.voiceSession.micMuted ? 'Unmute microphone' : 'Mute microphone', true);
+    setButtonImage(el.voiceIncomingBtn, state.voiceSession.incomingMuted ? 'Mute' : 'Unmute', state.voiceSession.incomingMuted ? 'Unmute incoming audio' : 'Mute incoming audio', true);
+    setButtonImage(el.voiceSpeakerBtn, 'Speaker', 'Speaker mode (Feature unavailable: WIP)', true);
+    el.voiceSpeakerBtn.classList.toggle('hidden', !isPhoneOrTablet() || !active);
+    el.voiceRoomBtn.setAttribute('aria-pressed', 'false');
+    renderPeersList();
+  }
+
+  function toggleSpeakerMode() { if (!state.voiceSession.mode) return; showToast('Feature unavailable: WIP', 'info'); }
+
+  function toggleMicMute() {
+    if (!state.voiceSession.localStream) return;
+    state.voiceSession.micMuted = !state.voiceSession.micMuted;
+    state.voiceSession.localStream.getAudioTracks().forEach(function (track) { track.enabled = !state.voiceSession.micMuted; });
+    safeSendChat({ messageId:createMessageId(), type:'call-control', action:'voice-mute', muted:state.voiceSession.micMuted, from:state.myId, timestamp:Date.now() });
+    updateVoiceUI();
+  }
+
+  function toggleIncomingMute() {
+    state.voiceSession.incomingMuted = !state.voiceSession.incomingMuted;
+    state.remoteVoiceAudio.forEach(function (audio) { audio.muted = state.voiceSession.incomingMuted; });
+    updateVoiceUI();
   }
 
   function stopRemoteAudio(peerId) {
@@ -2035,18 +2056,63 @@
     if (audio) { audio.pause(); audio.srcObject = null; state.remoteVoiceAudio.delete(peerId); }
   }
 
+  function clearPendingVoiceAudio() {
+    state.remoteVoiceAudio.forEach(function (audio) { audio.pause(); audio.srcObject = null; });
+    state.remoteVoiceAudio.clear();
+    state.pendingRemoteVoice.forEach(function (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); });
+    state.pendingRemoteVoice.clear();
+  }
+
   function handleCallControl(payload, senderId) {
     var id = resolveCanonicalPeerId(senderId); if (!id) return;
     if (payload.action === 'call-offer') {
-      if (!confirm((payload.name || 'A peer') + ' is calling. Accept voice call?')) { sendCallControl(id, 'call-reject'); return; }
-      startTrysteroVoice(id, 'direct');
+      if (payload.to && payload.to !== state.myId) return;
+      state.incomingCalls.set(id, payload.name || (state.peers.has(id) ? state.peers.get(id).name : 'Unknown peer'));
+      renderPeersList();
+      showToast('Peer ' + state.incomingCalls.get(id) + ' is calling you.', 'info');
+    } else if (payload.action === 'call-accept') {
+      if (!state.pendingCalls.has(id) || (payload.to && payload.to !== state.myId)) return;
+      state.pendingCalls.delete(id);
+      startTrysteroVoice(id, 'direct').then(function (started) {
+        if (started) { if (state.peers.has(id)) state.peers.get(id).voiceState = 'direct'; renderPeersList(); }
+        else { sendCallControl(id, 'call-hangup', {targetPeerId:id}); if (state.peers.has(id)) state.peers.get(id).voiceState = 'none'; renderPeersList(); showToast('Could not establish the call.', 'error'); }
+      });
     } else if (payload.action === 'call-hangup' || payload.action === 'call-reject') {
+      if (state.voiceSession.mode === 'direct' && state.voiceSession.peerId !== id && !state.pendingCalls.has(id)) return;
+      state.pendingCalls.delete(id);
       stopTrysteroVoice();
+      if (state.peers.has(id)) state.peers.get(id).voiceState = 'none';
+      renderPeersList();
       showToast(payload.action === 'call-reject' ? 'Call declined.' : 'Call ended.', 'info');
+    } else if (payload.action === 'call-cancel') {
+      state.pendingCalls.delete(id);
+      showToast('Call invitation cancelled.', 'info');
     } else if (payload.action === 'voice-leave') {
-      stopRemoteAudio(id);
+      if (payload.to && payload.to !== state.myId) return;
+      if (state.voiceStream && state.trysteroRoom && typeof state.trysteroRoom.removeStream === 'function') {
+        try { state.trysteroRoom.removeStream(state.voiceStream, { target:id }); } catch (err) { console.warn('[P2PMesh] targeted voice removal failed:', err); }
+      }
+      removeTargetedVoicePeer(id);
+      renderPeersList();
+    } else if (payload.action === 'voice-join') {
+      if (payload.callType === 'direct' && payload.to && payload.to !== state.myId) return;
+      if (state.peers.has(id)) state.peers.get(id).voiceState = payload.callType === 'direct' ? 'direct' : 'room';
+      if (payload.callType === 'room') state.voiceSession.activePeers.add(id);
+      var pendingStream = state.pendingRemoteVoice.get(id);
+      if (pendingStream) { state.pendingRemoteVoice.delete(id); callAudioElement(id, pendingStream); state.remoteVoiceAudio.set(id, document.getElementById('call-audio-' + id)); }
+      if (state.voiceMode === 'room' && state.voiceStream && (state.voiceSession.mode === 'room' || state.voiceStarting) && state.trysteroRoom) addTargetedVoicePeer(id).then(function () { safeSendChat({messageId:createMessageId(), type:'call-control', action:'voice-peer-confirm', callType:'room', from:state.myId, timestamp:Date.now()}, id); }).catch(function (err) { console.warn('[P2PMesh] Could not add room voice recipient:', err); });
+      renderPeersList();
+    } else if (payload.action === 'voice-peer-confirm') {
+      if (payload.callType !== 'room' || !state.voiceStream || state.voiceMode !== 'room') return;
+      state.voiceSession.activePeers.add(id);
+      addTargetedVoicePeer(id).catch(function (err) { console.warn('[P2PMesh] Could not add confirmed voice participant:', err); state.voiceSession.activePeers.delete(id); });
+    } else if (payload.action === 'voice-mute') {
+      if (state.peers.has(id)) { state.peers.get(id).voiceMuted = Boolean(payload.muted); renderPeersList(); }
     }
   }
+
+  function acceptIncomingCall(peerId) { peerId=resolveCanonicalPeerId(peerId); if(!state.incomingCalls.has(peerId))return; state.incomingCalls.delete(peerId); renderPeersList(); startTrysteroVoice(peerId,'direct').then(function(ok){sendCallControl(peerId,ok?'call-accept':'call-reject',{targetPeerId:peerId}); if(ok&&state.peers.has(peerId))state.peers.get(peerId).voiceState='direct'; renderPeersList();}); }
+  function declineIncomingCall(peerId) { peerId=resolveCanonicalPeerId(peerId); if(!state.incomingCalls.has(peerId))return; state.incomingCalls.delete(peerId); sendCallControl(peerId,'call-reject',{targetPeerId:peerId}); renderPeersList(); showToast('Call declined.','info'); }
 
   function emitBridgeSignal(roomId, body) {
     var packet = Object.assign({
@@ -2116,7 +2182,7 @@
     };
 
     dc.onopen = function () {
-      if (state.peers.size >= MAX_USERS - 1 && !state.peers.has(cleanId)) {
+      if (false && !state.peers.has(cleanId)) {
         try { dc.close(); } catch (err) { console.warn('[P2PMesh] dc.close at capacity failed:', err); }
         return;
       }
@@ -2156,9 +2222,6 @@
     if (!cleanRemoteId || typeof window.RTCPeerConnection === 'undefined') return null;
     if (state.bridgeChannels.has(cleanRemoteId)) {
       return state.bridgeChannels.get(cleanRemoteId);
-    }
-    if (state.peers.size >= MAX_USERS - 1) {
-      return null;
     }
 
     var pc = new window.RTCPeerConnection({
@@ -2447,7 +2510,7 @@
       }
     };
     dc.onopen = function () {
-      if (state.peers.size >= MAX_USERS - 1 && !state.peers.has(cleanId)) {
+      if (false && !state.peers.has(cleanId)) {
         try { dc.close(); } catch (err) {}
         return;
       }
@@ -2606,7 +2669,7 @@
         return;
       }
 
-      if (state.peers.size >= MAX_USERS - 1 && !state.peers.has(peerId)) {
+      if (false && !state.peers.has(peerId)) {
         var fullMsg = {
           messageId: createMessageId(),
           type: 'dm',
@@ -2614,13 +2677,13 @@
           to: peerId,
           targetPeerId: peerId,
           name: state.myName,
-          text: 'Room is at full capacity (' + MAX_USERS + '/' + MAX_USERS + ' users).',
+          text: 'Room is at full capacity.',
           timestamp: Date.now()
         };
         if (safeSendChat(fullMsg, peerId)) {
           recordSentBytes(calcPayloadBytes(fullMsg));
         }
-        showToast('Room full (' + MAX_USERS + ' users). Rejected extra peer.', 'warning');
+        showToast('Room full. Rejected extra peer.', 'warning');
         return;
       }
 
@@ -2688,13 +2751,6 @@
     updateProfileUI();
     initTabBridge(cleanRoom);
 
-    if (state.demoEnabled) {
-      state.signalState = 'demo';
-      state.signalError = '';
-      updateSignalUI();
-      return Promise.resolve();
-    }
-
     var attemptId = ++state.connectAttemptId;
     leaveCurrentRoom();
     state.signalState = 'connecting';
@@ -2736,8 +2792,15 @@
           var peerId = normalizePeerIdArg(context);
           if (!peerId) return;
           var canonicalId = resolveCanonicalPeerId(peerId);
+          state.voiceSession.activePeers.delete(canonicalId);
+          state.voiceMembershipGeneration.set(canonicalId, (state.voiceMembershipGeneration.get(canonicalId) || 0) + 1);
+          state.outgoingVoicePeers.delete(canonicalId);
+          if (state.voiceStream && state.trysteroRoom && typeof state.trysteroRoom.removeStream === 'function') {
+            try { state.trysteroRoom.removeStream(state.voiceStream, { target:canonicalId }); } catch (_) {}
+          }
           var existing = state.peers.get(canonicalId);
           if (existing) {
+            existing.voiceState = 'none';
             stopRemoteAudio(existing.id);
             state.peers.delete(existing.id);
             renderPeersList();
@@ -2747,8 +2810,17 @@
 
         if (typeof room.onPeerStream === 'function') {
           room.onPeerStream(function (stream, context) {
-            var peerId = normalizePeerIdArg(context);
-            if (!peerId || !stream) return;
+            var rawPeerId = normalizePeerIdArg(context);
+            if (!rawPeerId || !stream) return;
+            var peerId = resolveCanonicalPeerId(rawPeerId);
+            var remotePeer = state.peers.get(peerId);
+            if (!remotePeer || (remotePeer.voiceState !== 'room' && !(state.voiceSession.mode === 'direct' && state.voiceSession.peerId === peerId))) {
+              var previousPending = state.pendingRemoteVoice.get(peerId);
+              if (previousPending && previousPending !== stream) previousPending.getTracks().forEach(function (track) { track.stop(); });
+              state.pendingRemoteVoice.set(peerId, stream);
+              window.setTimeout(function () { if (state.pendingRemoteVoice.get(peerId) === stream) { state.pendingRemoteVoice.delete(peerId); stream.getTracks().forEach(function (track) { track.stop(); }); } }, 5000);
+              return;
+            }
             callAudioElement(peerId, stream);
             state.remoteVoiceAudio.set(peerId, document.getElementById('call-audio-' + peerId));
           });
@@ -2758,12 +2830,12 @@
           handleIncomingPeerPayload(payload, normalizePeerIdArg(context));
         });
 
-        if (attemptId === state.connectAttemptId && !state.demoEnabled) {
+        if (attemptId === state.connectAttemptId) {
           state.signalState = 'ready';
           state.signalError = '';
           updateSignalUI();
           var originNote = isFileProtocol()
-            ? ' (Opened via file:// — same-origin tab DataChannel bridge, manual SDP via window.P2PMeshManualSDP, and Demo Mode also available.)'
+            ? ' (Opened via file:// — same-origin tab DataChannel bridge and manual SDP remain available.)'
             : '';
           addSystemMessage('Joined P2P room "' + cleanRoom + '" via ' + WEBTORRENT_TRACKERS.length + ' WebTorrent trackers' + originNote);
         }
@@ -2775,10 +2847,39 @@
         state.signalState = 'error';
         state.signalError = reason;
         updateSignalUI();
-        addSystemMessage('WebTorrent signaling notice: ' + reason + ' (Tab DataChannel bridge, window.P2PMeshManualSDP, and Demo Mode remain usable.)');
+        addSystemMessage('WebTorrent signaling notice: ' + reason + ' (Tab DataChannel bridge and window.P2PMeshManualSDP remain usable.)');
       }
     );
   }
+
+  async function workerFetch(path, options) {
+    var res = await fetch(CLOUDFLARE_CONFIG.API_BASE + path, Object.assign({ headers:{'Content-Type':'application/json'} }, options || {}));
+    var body = await res.json().catch(function(){ return {}; });
+    if (!res.ok) throw new Error(body.error || 'Room server request failed');
+    return body;
+  }
+  function openWorkerSocket(session) {
+    if (!session || !session.websocketUrl) return;
+    if (state.workerSocket) try { state.workerSocket.close(); } catch (_) {}
+    state.workerSocket = new WebSocket(session.websocketUrl);
+    state.workerSocket.onopen = function(){ state.workerConnected = true; };
+    state.workerSocket.onclose = function(){ state.workerConnected = false; };
+    state.workerSocket.onerror = function(){ state.workerConnected = false; };
+    state.workerSocket.onmessage = function(event){
+      var msg; try { msg = JSON.parse(event.data); } catch (_) { return; }
+      if (msg.type === 'public-message' && msg.payload && !state.seenMessageIds.has(msg.payload.messageId)) { recordReceivedBytes(calcPayloadBytes(msg.payload)); addChatMessage(msg.payload); }
+      else if (msg.type === 'participant-joined' || msg.type === 'participant-left' || msg.type === 'room-state') { if (msg.participants) syncCloudParticipants(msg.participants); }
+      else if (msg.type === 'transfer-request') showToast('Incoming room file transfer request.', 'info');
+    };
+  }
+  function syncCloudParticipants(participants) { (participants || []).forEach(function(p){ if (!p || p.id === state.myId) return; if (!state.peers.has(p.id)) state.peers.set(p.id,{id:p.id,appId:p.id,name:p.name||'Participant',type:'cloud',voiceState:'none',aliases:[p.id]}); }); renderPeersList(); updateRecipientDropdown(); }
+  function sendPublicMessageToCloudflare(payload) { if (!state.workerSocket || state.workerSocket.readyState !== WebSocket.OPEN) { updateMessageStatus(payload.messageId,'failed'); showToast('Room server is disconnected.','error'); return; } state.workerSocket.send(JSON.stringify({type:'public-message',payload:payload})); updateMessageStatus(payload.messageId,'sent'); }
+  async function establishCloudSession(roomId, accessToken) { var session = await workerFetch('/api/session',{method:'POST',body:JSON.stringify({name:state.myName})}); state.workerSession=session; var joinPath = roomId === CLOUDFLARE_CONFIG.MAIN_ROOM_ID ? '/api/rooms/main/join' : '/api/rooms/join'; var joined = await workerFetch(joinPath,{method:'POST',body:JSON.stringify({roomId:roomId,accessToken:accessToken||null,sessionToken:session.sessionToken})}); state.currentRoomAccessToken=joined.accessToken||accessToken||null; state.currentRoomType=joined.roomType|| (roomId === 'main' ? 'main' : 'open'); state.roomId=roomId; state.currentRoomName=joined.roomName||roomId; openWorkerSocket(joined); return joined; }
+  async function switchCloudRoom(roomId, accessToken) { try { if (state.workerSocket) state.workerSocket.close(); var joined=await establishCloudSession(roomId,accessToken); if (el.currentRoomName) el.currentRoomName.textContent=joined.roomName||roomId; connectToRoom(roomId); showToast('Joined room "'+roomId+'"','success'); } catch(err){ showToast(err.message||'Could not join room','error'); } }
+  async function joinCloudflareRoomVoice() { showToast('Room voice SFU is not configured yet.','info'); return false; }
+  async function leaveCloudflareRoomVoice() { state.roomVoiceActive=false; if(state.roomVoiceConnection&&state.roomVoiceConnection.close) state.roomVoiceConnection.close(); state.roomVoiceConnection=null; if(el.voiceRoomBtn){el.voiceRoomBtn.textContent='Join Voice';el.voiceRoomBtn.setAttribute('aria-pressed','false');} }
+  async function uploadRoomFile(file) { throw new Error('Room file relay is not configured yet.'); }
+  async function receiveRoomFile() { throw new Error('Room file relay is not configured yet.'); }
 
   function dispatchPayload(recipientValue, options) {
     var text = (options && options.text) || '';
@@ -2874,6 +2975,8 @@
       return;
     }
 
+    sendPublicMessageToCloudflare(payload);
+    return;
     var livePeerCount = 0;
     var simPeers = [];
     state.peers.forEach(function (p) {
@@ -2931,70 +3034,6 @@
     }
 
     updateMessageStatus(payload.messageId, anySent ? 'sent' : 'failed');
-  }
-
-  var SAMPLE_NAMES = [
-    'Alex', 'Sam', 'Jordan', 'Taylor', 'Casey', 'Riley', 'Morgan', 'Quinn',
-    'Avery', 'Devon', 'Skyler', 'Parker', 'Rowan', 'Charlie', 'Finley', 'Dakota',
-    'Emerson', 'Hayden', 'Remy', 'Sage', 'Phoenix', 'River', 'Kai', 'Lennox',
-    'Elliot', 'Reese', 'Marlowe', 'Toby', 'Jules'
-  ];
-
-  function addSimulatedPeer(customName) {
-    if (1 + state.peers.size >= MAX_USERS) {
-      showToast('Room already at ' + MAX_USERS + '/' + MAX_USERS + ' users.', 'warning');
-      return null;
-    }
-    var idx = state.simCounter++;
-    var baseName = customName || SAMPLE_NAMES[(idx - 1) % SAMPLE_NAMES.length] || ('SimUser-' + idx);
-    var displayName = idx > SAMPLE_NAMES.length ? (baseName + ' #' + idx) : baseName;
-    var simId = 'sim-peer-' + idx + '-' + Math.random().toString(36).substring(2, 6);
-    var peer = { id: simId, name: displayName, type: 'simulated', aliases: [simId] };
-    state.peers.set(simId, peer);
-    registerPeerAlias(simId, simId);
-    renderPeersList();
-    addSystemMessage(displayName + ' (simulated) joined the room.');
-    return peer;
-  }
-
-  function clearSimulatedPeers() {
-    var removed = 0;
-    state.peers.forEach(function (peer, id) {
-      if (peer.type === 'simulated') {
-        state.peers.delete(id);
-        removed++;
-      }
-    });
-    if (removed > 0) {
-      renderPeersList();
-      addSystemMessage('Removed ' + removed + ' simulated peer(s).');
-    }
-  }
-
-  function setDemoMode(enabled) {
-    state.demoEnabled = Boolean(enabled);
-    el.demoToggleBtn.classList.toggle('active', state.demoEnabled);
-    el.demoToggleBtn.setAttribute('aria-pressed', String(state.demoEnabled));
-    el.demoControlsPanel.classList.toggle('hidden', !state.demoEnabled);
-
-    if (state.demoEnabled) {
-      state.signalState = 'demo';
-      state.signalError = '';
-      updateSignalUI();
-      var simCount = 0;
-      state.peers.forEach(function (p) { if (p.type === 'simulated') simCount++; });
-      if (simCount === 0) {
-        addSimulatedPeer('Alex');
-        addSimulatedPeer('Sam');
-      }
-      addSystemMessage('Demo Mode ON: simulated peers added for offline testing.');
-      showToast('Demo Mode enabled', 'info');
-    } else {
-      clearSimulatedPeers();
-      addSystemMessage('Demo Mode OFF.');
-      connectToRoom(state.roomId);
-      showToast('Demo Mode disabled', 'info');
-    }
   }
 
   function compressImageFile(file) {
@@ -3193,56 +3232,41 @@
   el.closeSidebarBtn.addEventListener('click', function () { setSidebarOpen(false); });
   el.sidebarBackdrop.addEventListener('click', function () { setSidebarOpen(false); });
 
-  el.demoToggleBtn.addEventListener('click', function () {
-    setDemoMode(!state.demoEnabled);
-  });
-
   var savedDarkMode = safeGetStorage('p2p_dark_mode') === '1';
   document.documentElement.classList.toggle('dark', savedDarkMode);
   el.darkModeToggle.checked = savedDarkMode;
-  function updateThemeIcon() { var dark = document.documentElement.classList.contains('dark'); el.settingsBtn.textContent = dark ? '☀' : '☾'; el.settingsBtn.title = dark ? 'Switch to light mode' : 'Switch to dark mode'; }
+  function updateThemeIcon() { var dark = document.documentElement.classList.contains('dark'); el.settingsBtn.textContent = dark ? '☀' : '☾'; el.settingsBtn.title = dark ? 'Switch to light mode' : 'Switch to dark mode'; updateVoiceUI(); }
   updateThemeIcon();
   el.settingsBtn.addEventListener('click', function () { el.darkModeToggle.checked = !document.documentElement.classList.contains('dark'); document.documentElement.classList.toggle('dark', el.darkModeToggle.checked); safeSetStorage('p2p_dark_mode', el.darkModeToggle.checked ? '1' : '0'); updateThemeIcon(); });
   el.darkModeToggle.addEventListener('change', function () { document.documentElement.classList.toggle('dark', el.darkModeToggle.checked); safeSetStorage('p2p_dark_mode', el.darkModeToggle.checked ? '1' : '0'); updateThemeIcon(); });
   el.voiceRoomBtn.addEventListener('click', function () {
-    if (state.voiceStream) { stopTrysteroVoice(); el.voiceRoomBtn.textContent = 'Join Voice'; el.voiceRoomBtn.setAttribute('aria-pressed', 'false'); }
-    else { startTrysteroVoice(null, 'room'); el.voiceRoomBtn.textContent = 'Leave Voice'; el.voiceRoomBtn.setAttribute('aria-pressed', 'true'); }
+    if (state.roomVoiceActive) leaveCloudflareRoomVoice();
+    else if (!state.voiceSession.mode) joinCloudflareRoomVoice();
   });
+  el.voiceEndBtn.addEventListener('click', function () {
+    if (!state.voiceSession.mode && state.pendingCalls.size) { state.pendingCalls.forEach(function (peerId) { sendCallControl(peerId, 'call-cancel', { targetPeerId:peerId }); }); state.pendingCalls.clear(); showToast('Call invitation cancelled.', 'info'); return; }
+    if (state.voiceSession.peerId) sendCallControl(state.voiceSession.peerId, 'call-hangup');
+    stopTrysteroVoice();
+  });
+  el.voiceMuteBtn.addEventListener('click', toggleMicMute);
+  el.voiceIncomingBtn.addEventListener('click', toggleIncomingMute);
+  el.voiceSpeakerBtn.addEventListener('click', toggleSpeakerMode);
 
   el.retryConnectBtn.addEventListener('click', function () {
-    if (state.demoEnabled) {
-      setDemoMode(false);
-    } else {
-      connectToRoom(state.roomId);
-    }
-  });
-
-  el.simulatePeerBtn.addEventListener('click', function () {
-    addSimulatedPeer();
-  });
-
-  el.fillRoomBtn.addEventListener('click', function () {
-    var added = 0;
-    while (1 + state.peers.size < MAX_USERS) {
-      if (!addSimulatedPeer()) break;
-      added++;
-    }
-    if (added > 0) {
-      showToast('Added ' + added + ' simulated peers (' + MAX_USERS + '/' + MAX_USERS + ' capacity).', 'success');
-    }
-  });
-
-  el.clearDemoBtn.addEventListener('click', function () {
-    clearSimulatedPeers();
+    connectToRoom(state.roomId);
   });
 
   el.joinRoomForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    var nextRoom = el.roomIdInput.value.trim().slice(0, 32) || 'mesh-room-1';
-    connectToRoom(nextRoom);
+    var nextRoom = el.roomIdInput.value.trim().slice(0, 64);
+    if (!nextRoom) return;
+    switchCloudRoom(nextRoom);
     setSidebarOpen(false);
-    showToast('Joined room "' + nextRoom + '"', 'info');
   });
+  el.mainRoomBtn.addEventListener('click', function(){ switchCloudRoom(CLOUDFLARE_CONFIG.MAIN_ROOM_ID); });
+  el.createOpenRoomBtn.addEventListener('click', async function(){ try { var r=await workerFetch('/api/rooms/create',{method:'POST',body:JSON.stringify({type:'open'})}); switchCloudRoom(r.roomId,r.accessToken); } catch(e){ showToast(e.message||'Could not create room','error'); } });
+  el.createPrivateRoomBtn.addEventListener('click', async function(){ try { var r=await workerFetch('/api/rooms/create',{method:'POST',body:JSON.stringify({type:'private'})}); if(el.privateRoomInvite){el.privateRoomInvite.classList.remove('hidden');el.privateRoomToken.value=r.invitation||r.accessToken||'';} switchCloudRoom(r.roomId,r.accessToken); } catch(e){ showToast(e.message||'Could not create room','error'); } });
+  el.copyPrivateInviteBtn.addEventListener('click', function(){ if(navigator.clipboard) navigator.clipboard.writeText(el.privateRoomToken.value).then(function(){showToast('Invitation copied.','success');}); });
 
   el.saveNameForm.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -3270,7 +3294,10 @@
     var callBtn = e.target.closest('[data-call-peer]');
     if (callBtn) {
       var callPeer = resolveCanonicalPeerId(callBtn.getAttribute('data-call-peer'));
-      if (callPeer && state.peers.has(callPeer)) { var cp = state.peers.get(callPeer); startTrysteroVoice(callPeer, 'direct'); sendCallControl(callPeer, 'call-offer'); showToast('Calling ' + cp.name + '…', 'info'); }
+      var callAction = callBtn.getAttribute('data-call-action');
+      if (callAction === 'accept') acceptIncomingCall(callPeer);
+      else if (callAction === 'decline') declineIncomingCall(callPeer);
+      else if (callAction === 'call' && callPeer && state.peers.has(callPeer) && !state.voiceSession.mode && !state.voiceStarting) { var cp = state.peers.get(callPeer); state.pendingCalls.add(callPeer); sendCallControl(callPeer, 'call-offer', { targetPeerId:callPeer }); showToast('Calling ' + cp.name + '…', 'info'); }
       return;
     }
     var btn = e.target.closest('[data-dm-peer]');
@@ -3302,24 +3329,6 @@
     renderMessages();
   });
 
-  el.pickImageBtn.addEventListener('click', function () {
-    el.imageFileInput.click();
-  });
-
-  el.imageFileInput.addEventListener('change', function () {
-    var file = el.imageFileInput.files && el.imageFileInput.files[0];
-    el.imageFileInput.value = '';
-    if (!file) return;
-    compressImageFile(file).then(
-      function (mediaObj) {
-        dispatchPayload(el.recipientSelect.value, { text: '', media: mediaObj });
-      },
-      function (err) {
-        showToast(err && err.message ? err.message : 'Could not compress image', 'error');
-      }
-    );
-  });
-
   el.voiceRecordBtn.addEventListener('click', function () {
     toggleVoiceRecording();
   });
@@ -3332,7 +3341,9 @@
     var file = el.mediaFileInput.files && el.mediaFileInput.files[0];
     el.mediaFileInput.value = '';
     if (!file) return;
-    readSmallFileAsDataUrl(file).then(
+    var isImage = (file.type && file.type.indexOf('image/') === 0) || /\.gif$/i.test(file.name || '');
+    var processFile = isImage ? compressImageFile(file) : readSmallFileAsDataUrl(file);
+    processFile.then(
       function (mediaObj) {
         dispatchPayload(el.recipientSelect.value, { text: '', media: mediaObj });
       },
@@ -3361,11 +3372,29 @@
         if (clipboard.items[ci].kind === 'file' && clipboard.items[ci].type.indexOf('image/') === 0) { image = clipboard.items[ci].getAsFile(); break; }
       }
     }
-    if (!image) return;
-    event.preventDefault();
-    compressImageFile(image).then(function (mediaObj) {
-      dispatchPayload(el.recipientSelect.value, { text:'', media:mediaObj });
-    }).catch(function (err) { showToast(err.message || 'Could not process pasted image', 'error'); });
+    function sendPasted(file) {
+      if (!file) { showToast('The GIF picker did not provide accessible image data.', 'error'); return; }
+      event.preventDefault();
+      compressImageFile(file).then(function (mediaObj) {
+        dispatchPayload(el.recipientSelect.value, { text:'', media:mediaObj });
+      }).catch(function (err) { showToast(err.message || 'Could not process pasted image', 'error'); });
+    }
+    if (image) { sendPasted(image); return; }
+    var plain = clipboard.getData('text/plain') || '';
+    var html = clipboard.getData('text/html') || '';
+    var urlMatch = (plain.match(/https?:\/\/[^\s<>'"]+\.gif(?:\?[^\s<>'"]*)?/i) || html.match(/https?:\/\/[^\s<>'"]+\.gif(?:\?[^\s<>'"]*)?/i));
+    if (urlMatch) {
+      event.preventDefault();
+      fetch(urlMatch[0], { mode:'cors' }).then(function (response) {
+        if (!response.ok) throw new Error('GIF URL could not be retrieved');
+        return response.blob();
+      }).then(function (blob) {
+        if (blob.type !== 'image/gif' && !/\.gif(?:\?|$)/i.test(urlMatch[0])) throw new Error('The URL did not return a GIF image');
+        sendPasted(new File([blob], 'pasted.gif', { type:'image/gif' }));
+      }).catch(function () { showToast('The GIF URL was not accessible. Use the attachment button instead.', 'error'); });
+      return;
+    }
+    if (plain || html) showToast('The picker did not provide accessible GIF image data.', 'error');
   });
 
   updateProfileUI();
@@ -3374,6 +3403,9 @@
   renderPeersList();
   renderMessages();
   connectToRoom(state.roomId);
+  if (CLOUDFLARE_CONFIG.API_BASE.indexOf('YOUR-WORKER-DOMAIN') < 0) {
+    switchCloudRoom(state.roomId || CLOUDFLARE_CONFIG.MAIN_ROOM_ID);
+  }
 })();
 </script>
 </body>

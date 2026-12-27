@@ -2950,6 +2950,20 @@
 
     renderPeersList();
   }
+  function sendCloudRoomVoicePresence(active) {
+    var socket = state.workerSocket;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      console.warn('[P2PMesh] Cannot update room voice presence: Worker socket is disconnected.');
+      return false;
+    }
+    try {
+      socket.send(JSON.stringify({ type:'room-voice-state', active:active === true }));
+      return true;
+    } catch (err) {
+      console.warn('[P2PMesh] Could not update room voice presence:', err);
+      return false;
+    }
+  }
   async function leaveCurrentCloudRoom() {
     var session=state.workerSession, roomId=state.currentCloudRoomId;
     if(session&&roomId){try{await workerFetch('/api/rooms/leave',{method:'POST',body:JSON.stringify({roomId:roomId,sessionToken:session.sessionToken})});}catch(err){console.warn('Could not notify room leave:',err);}}

@@ -214,12 +214,14 @@ var RoomHub = class {
       const body = await request.json().catch(() => ({}));
       if (!body.sessionToken) return json({ error: "Session required" }, 401);
       await this.state.storage.delete("session:" + body.sessionToken);
-      const socket = this.state.getWebSockets().find((s) => {
-        const data = s.deserializeAttachment();
-        return data && data.sessionToken === body.sessionToken;
-      });
-      if (socket) { try { socket.close(1000, "left room"); } catch (_) {} }
       this.broadcast({ type: "participant-left", participants: this.participants(body.sessionToken) });
+      for (const socket of this.state.getWebSockets()) {
+        let data;
+        try { data = socket.deserializeAttachment(); } catch (_) { continue; }
+        if (data && data.sessionToken === body.sessionToken) {
+          try { socket.close(1000, "left room"); } catch (_) {}
+        }
+      }
       return json({ ok: true });
     }
     if (url.pathname === "/ws") {
@@ -255,9 +257,13 @@ var RoomHub = class {
   }
   async webSocketMessage(socket, message) {
     try {
+      const attachment = socket.deserializeAttachment();
+      if (!attachment || !attachment.sessionToken) return;
+      const member = await this.state.storage.get("session:" + attachment.sessionToken);
+      if (!member) return;
       var decoded = typeof message === "string" ? message : new TextDecoder().decode(message);
-      var data = JSON.parse(decoded), attachment = socket.deserializeAttachment();
-      if (data.type === "public-message" && data.payload && attachment) {
+      var data = JSON.parse(decoded);
+      if (data.type === "public-message" && data.payload && typeof data.payload === "object" && !Array.isArray(data.payload)) {
         this.broadcast({ type:"public-message", payload:{...data.payload, from:attachment.sessionToken, senderName:attachment.name} });
       }
     } catch (_) {}
@@ -265,10 +271,20 @@ var RoomHub = class {
   async webSocketClose(socket) { await this.handleSocketDisconnect(socket); }
   async webSocketError(socket) { await this.handleSocketDisconnect(socket); }
   async handleSocketDisconnect(socket) {
-    var a=socket.deserializeAttachment(); if(!a||!a.sessionToken)return;
-    var others=this.state.getWebSockets().some(s=>s!==socket&&s.deserializeAttachment()?.sessionToken===a.sessionToken);
-    if(others)return;
-    await this.state.storage.delete("session:"+a.sessionToken);
+    let attachment;
+    try { attachment = socket.deserializeAttachment(); } catch (_) { return; }
+    if (!attachment || !attachment.sessionToken) return;
+    const sessionToken = attachment.sessionToken;
+    const sessionKey = "session:" + sessionToken;
+    const member = await this.state.storage.get(sessionKey);
+    if (!member) return;
+    const otherSocketExists = this.state.getWebSockets().some((other) => {
+      if (other === socket) return false;
+      try { const data = other.deserializeAttachment(); return data && data.sessionToken === sessionToken; }
+      catch (_) { return false; }
+    });
+    if (otherSocketExists) return;
+    await this.state.storage.delete(sessionKey);
     this.broadcast({type:"participant-left",participants:this.participants()});
   }
   participants(excludeSessionToken) {

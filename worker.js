@@ -199,6 +199,8 @@ var RoomHub = class {
         return json({ error: "Session required" }, 401);
       }
       const name = String(body.name || "Participant").slice(0, 32);
+      await this.state.storage.delete("voice:" + body.sessionToken);
+      
       await this.state.storage.put(
         "session:" + body.sessionToken,
         { name, joinedAt: Date.now() }
@@ -214,7 +216,17 @@ var RoomHub = class {
       const body = await request.json().catch(() => ({}));
       if (!body.sessionToken) return json({ error: "Session required" }, 401);
       await this.state.storage.delete("session:" + body.sessionToken);
-      this.broadcast({ type: "participant-left", participants: this.participants(body.sessionToken) });
+      await this.state.storage.delete("voice:" + body.sessionToken);
+
+      this.broadcast({
+        type: "participant-left",
+        participants: this.participants(body.sessionToken)
+      });
+
+      this.broadcast({
+        type: "room-voice-state",
+        participants: await this.getVoiceParticipants()
+      });
       for (const socket of this.state.getWebSockets()) {
         let data;
         try { data = socket.deserializeAttachment(); } catch (_) { continue; }
@@ -242,7 +254,8 @@ var RoomHub = class {
       this.state.acceptWebSocket(server);
       server.send(JSON.stringify({
         type: "room-state",
-        participants: this.participants()
+        participants: this.participants(),
+        voiceParticipants: await this.getVoiceParticipants()
       }));
       this.broadcast({
         type: "participant-joined",
@@ -264,7 +277,34 @@ var RoomHub = class {
       var decoded = typeof message === "string" ? message : new TextDecoder().decode(message);
       var data = JSON.parse(decoded);
       if (data.type === "public-message" && data.payload && typeof data.payload === "object" && !Array.isArray(data.payload)) {
-        this.broadcast({ type:"public-message", payload:{...data.payload, from:attachment.sessionToken, senderName:attachment.name} });
+        this.broadcast({
+          type:"public-message",
+          payload:{
+            ...data.payload,
+            from:attachment.sessionToken,
+            senderName:attachment.name
+          }
+        });
+      }
+
+      if (data.type === "room-voice-state") {
+        if (data.active === true) {
+          await this.state.storage.put(
+            "voice:" + attachment.sessionToken,
+            {
+              id: attachment.sessionToken,
+              name: member.name || attachment.name || "Participant",
+              activeAt: Date.now()
+            }
+          );
+        } else {
+          await this.state.storage.delete("voice:" + attachment.sessionToken);
+        }
+
+        this.broadcast({
+          type: "room-voice-state",
+          participants: await this.getVoiceParticipants()
+        });
       }
     } catch (_) {}
   }
@@ -285,7 +325,24 @@ var RoomHub = class {
     });
     if (otherSocketExists) return;
     await this.state.storage.delete(sessionKey);
-    this.broadcast({type:"participant-left",participants:this.participants()});
+    await this.state.storage.delete("voice:" + sessionToken);
+
+    this.broadcast({
+      type: "participant-left",
+      participants: this.participants()
+    });
+
+    this.broadcast({
+      type: "room-voice-state",
+      participants: await this.getVoiceParticipants()
+    });
+  }
+  async getVoiceParticipants() {
+    const stored = await this.state.storage.list({ prefix: "voice:" });
+    return Array.from(stored.values()).map((participant) => ({
+      id: participant.id,
+      name: participant.name || "Participant"
+    }));
   }
   participants(excludeSessionToken) {
     const seen = new Set();

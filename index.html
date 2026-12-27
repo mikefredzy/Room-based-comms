@@ -1368,6 +1368,7 @@
     ,workerSession: null, workerSocket: null, workerConnected: false
     ,currentRoomType: 'main', currentRoomAccessToken: null, currentCloudRoomId: null
     ,roomVoiceActive: false, roomVoiceConnection: null, roomVoiceAudio: new Map()
+    ,roomVoiceParticipants: []
     ,activeFileTransfers: new Map()
   };
 
@@ -1958,6 +1959,10 @@
   }
 
   function startTrysteroVoice(targetPeerId, mode) {
+    if (mode !== 'direct') {
+      showToast('Room voice uses the Cloudflare SFU.', 'info');
+      return Promise.resolve(false);
+    }
     if (state.voiceStarting || state.voiceSession.mode) return Promise.resolve(false);
     if (!state.trysteroRoom || typeof state.trysteroRoom.addStream !== 'function') { showToast('Voice is not ready yet.', 'error'); return Promise.resolve(false); }
     if (state.voiceStream) return Promise.resolve(false);
@@ -1997,8 +2002,12 @@
 
   function stopTrysteroVoice() {
     if (!state.voiceStream && !state.voiceSession.mode) { clearPendingVoiceAudio(); updateVoiceUI(); return; }
-    if (state.voiceMode === 'direct' && state.voiceSession.peerId) sendCallControl(state.voiceSession.peerId, 'voice-leave', {callType:'direct', targetPeerId:state.voiceSession.peerId});
-    else safeSendChat({ messageId:createMessageId(), type:'call-control', callType:'room', action:'voice-leave', from:state.myId, name:state.myName, timestamp:Date.now() });
+    if (state.voiceMode === 'direct' && state.voiceSession.peerId) {
+      sendCallControl(state.voiceSession.peerId, 'voice-leave', {
+        callType:'direct',
+        targetPeerId:state.voiceSession.peerId
+      });
+    }
     if (state.trysteroRoom && typeof state.trysteroRoom.removeStream === 'function') {
       try {
         state.outgoingVoicePeers.forEach(function (peerId) { state.trysteroRoom.removeStream(state.voiceStream, { target: peerId }); });
@@ -2041,7 +2050,7 @@
     if (!state.voiceSession.localStream) return;
     state.voiceSession.micMuted = !state.voiceSession.micMuted;
     state.voiceSession.localStream.getAudioTracks().forEach(function (track) { track.enabled = !state.voiceSession.micMuted; });
-    safeSendChat({ messageId:createMessageId(), type:'call-control', action:'voice-mute', muted:state.voiceSession.micMuted, from:state.myId, timestamp:Date.now() });
+    safeSendChat({ messageId:createMessageId(), type:'call-control', callType:'direct', action:'voice-mute', muted:state.voiceSession.micMuted, from:state.myId, timestamp:Date.now() });
     updateVoiceUI();
   }
 
@@ -2065,6 +2074,15 @@
 
   function handleCallControl(payload, senderId) {
     var id = resolveCanonicalPeerId(senderId); if (!id) return;
+    
+    // Room voice is handled by the Cloudflare SFU, never by Trystero.
+    if (payload.callType === 'room' &&
+        (payload.action === 'voice-join' ||
+         payload.action === 'voice-peer-confirm' ||
+         payload.action === 'voice-leave' ||
+         payload.action === 'voice-mute')) {
+      return;
+    }
     if (payload.action === 'call-offer') {
       if (payload.to && payload.to !== state.myId) return;
       state.incomingCalls.set(id, payload.name || (state.peers.has(id) ? state.peers.get(id).name : 'Unknown peer'));
@@ -2866,10 +2884,28 @@
     state.workerSocket.onclose = function(){ state.workerConnected = false; };
     state.workerSocket.onerror = function(){ state.workerConnected = false; };
     state.workerSocket.onmessage = function(event){
-      var msg; try { msg = JSON.parse(event.data); } catch (_) { return; }
-      if (msg.type === 'public-message' && msg.payload && !state.seenMessageIds.has(msg.payload.messageId)) { recordReceivedBytes(calcPayloadBytes(msg.payload)); addChatMessage(msg.payload); }
-      else if (msg.type === 'participant-joined' || msg.type === 'participant-left' || msg.type === 'room-state') { if (msg.participants) syncCloudParticipants(msg.participants); }
-      else if (msg.type === 'transfer-request') showToast('Incoming room file transfer request.', 'info');
+      var msg;
+      try {
+        msg = JSON.parse(event.data);
+      } catch (_) {
+        return;
+      }
+
+      if (msg.type === 'public-message' && msg.payload && !state.seenMessageIds.has(msg.payload.messageId)) {
+        recordReceivedBytes(calcPayloadBytes(msg.payload));
+        addChatMessage(msg.payload);
+      } else if (
+        msg.type === 'participant-joined' ||
+        msg.type === 'participant-left' ||
+        msg.type === 'room-state'
+      ) {
+        if (msg.participants) syncCloudParticipants(msg.participants);
+        if (msg.voiceParticipants) syncCloudVoiceParticipants(msg.voiceParticipants);
+      } else if (msg.type === 'room-voice-state') {
+        syncCloudVoiceParticipants(msg.participants || []);
+      } else if (msg.type === 'transfer-request') {
+        showToast('Incoming room file transfer request.', 'info');
+      }
     };
   }
   function syncCloudParticipants(participants) {
@@ -2892,6 +2928,27 @@
     });
     renderPeersList();
     updateRecipientDropdown();
+  }
+  function syncCloudVoiceParticipants(participants) {
+    state.roomVoiceParticipants = Array.isArray(participants) ? participants : [];
+
+    var activeVoiceIds = new Set(
+      state.roomVoiceParticipants.map(function (participant) {
+        return participant.id;
+      })
+    );
+
+    state.peers.forEach(function (peer, peerId) {
+      if (peer.type !== 'cloud') return;
+
+      if (activeVoiceIds.has(peerId)) {
+        peer.voiceState = 'room';
+      } else if (peer.voiceState === 'room') {
+        peer.voiceState = 'none';
+      }
+    });
+
+    renderPeersList();
   }
   async function leaveCurrentCloudRoom() {
     var session=state.workerSession, roomId=state.currentCloudRoomId;

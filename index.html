@@ -1152,7 +1152,7 @@
         <div class="profile-forms">
           <div id="roomControls">
             <div class="room-section">
-              <label class="field-label">Current Room</label>
+              <span class="field-label">Current Room</span>
               <div id="currentRoomName">Main Room</div>
               <button id="mainRoomBtn" type="button" class="btn-secondary-sm">Return to Main Room</button>
             </div>
@@ -1166,7 +1166,7 @@
             <button id="createOpenRoomBtn" type="button" class="btn-secondary-sm">Create Open Room</button>
             <button id="createPrivateRoomBtn" type="button" class="btn-secondary-sm">Create Private Room</button>
             <div id="privateRoomInvite" class="hidden">
-              <label class="field-label">Private Room Invitation</label>
+              <label for="privateRoomToken" class="field-label">Private Room Invitation</label>
               <input id="privateRoomToken" class="text-input mono" readonly>
               <button id="copyPrivateInviteBtn" type="button" class="btn-secondary-sm">Copy Invitation</button>
             </div>
@@ -1318,7 +1318,7 @@
   var urlParams = new URLSearchParams(window.location.search);
   var initialRoom = (urlParams.get('room') || safeGetStorage('p2p_room_id') || 'mesh-room-1')
     .trim()
-    .slice(0, 32) || 'mesh-room-1';
+    .slice(0, 32) || 'main';
   var initialName = (safeGetStorage('p2p_display_name') || ('User-' + Math.floor(100 + Math.random() * 900)))
     .trim()
     .slice(0, 20) || 'User-101';

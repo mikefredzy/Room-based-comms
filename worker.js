@@ -173,10 +173,10 @@ var RoomHub = class {
     const url = new URL(request.url);
     if (url.pathname === "/init" && request.method === "POST") {
       const body = await request.json();
-      if (await this.state.storage.get("initialized")) {
+      if (await this.getRoom()) {
         return json({ error: "Room already exists" }, 409);
       }
-      await this.state.storage.put({
+      await this.state.storage.put("room", {
         initialized: true,
         roomId: body.roomId,
         roomType: body.roomType,
